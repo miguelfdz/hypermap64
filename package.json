@@ -1,0 +1,19 @@
+{
+  "name": "hypermap64",
+  "version": "2.0.0",
+  "author": "miguelfdz",
+  "private": true,
+  "type": "module",
+  "nacp": { "title": "HyperMap 64" },
+  "scripts": {
+    "prepare:romfs": "node tools/prepare-romfs.mjs",
+    "test": "npm run prepare:romfs && node --test tests/*.test.mjs",
+    "build": "npm run prepare:romfs && nxjs-nro --fat"
+  },
+  "devDependencies": {
+    "@nx.js/nro": "1.0.0-beta.7",
+    "@nx.js/runtime": "1.0.0-beta.7",
+    "esbuild": "0.25.12",
+    "jsonc-parser": "3.3.1"
+  }
+}

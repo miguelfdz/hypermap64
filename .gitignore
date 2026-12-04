@@ -1,0 +1,5 @@
+node_modules/
+*.nro
+romfs/json-edit.js
+romfs/*-LICENSE.txt
+romfs/build-info.json
