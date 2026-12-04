@@ -1,10 +1,12 @@
 {
   "name": "hypermap64",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "author": "miguelfdz",
   "private": true,
   "type": "module",
-  "nacp": { "title": "HyperMap 64" },
+  "nacp": {
+    "title": "HyperMap 64"
+  },
   "scripts": {
     "prepare:romfs": "node tools/prepare-romfs.mjs",
     "test": "npm run prepare:romfs && node --test tests/*.test.mjs",
