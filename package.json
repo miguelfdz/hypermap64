@@ -1,0 +1,10 @@
+{
+  "name": "selector-de-controles",
+  "version": "1.0.0",
+  "author": "Codex",
+  "private": true,
+  "type": "module",
+  "nacp": { "title": "Selector de controles" },
+  "scripts": { "build": "nxjs-nro --fat" },
+  "devDependencies": { "@nx.js/nro": "1.0.0-beta.7" }
+}
