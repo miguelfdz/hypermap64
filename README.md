@@ -1,32 +1,57 @@
 # HyperMap 64
 
-Selector de perfiles de control para ports nativos de Nintendo Switch. Autor: **miguelfdz**.
+Cambia entre un mando de Nintendo 64 con adaptador **Hyperkin** y un **Switch Pro** directamente desde tu Nintendo Switch. Elige el port, aplica el perfil y vuelve a abrir el juego.
 
-## Instalación
+[Descargar HyperMap 64 v2.0.8](https://github.com/miguelfdz/hypermap64/releases/tag/v2.0.8)
 
-1. Copia `hypermap64.nro` a `/switch/` de la microSD.
-2. Abre cada port al menos una vez para que cree su configuración. Ciérralo completamente antes de cambiar el perfil.
-3. Abre **HyperMap 64** en Homebrew Menu. Usa la cruceta para elegir el port y el mando, **A** para aplicar y **B** para salir. **X** vuelve a leer el catálogo.
-4. Abre el port con el mando elegido como jugador 1.
+| Perfil Hyperkin N64 | Perfil Switch Pro |
+| --- | --- |
+| ![Selector de Ghostship con el perfil Hyperkin N64 seleccionado](docs/images/ghostship-hyperkin.png) | ![Selector de Ghostship con el perfil Switch Pro seleccionado](docs/images/ghostship-switch-pro.png) |
 
-El runtime elige el renderizador según el modo de arranque. Si **Álbum** falla, abre Homebrew Menu manteniendo **R** al iniciar un título y revisa `/switch/nxjs-debug.log` si aparece un error.
+*Vistas de la interfaz de HyperMap 64 v2.0.8.*
 
-## Ports y mandos
+## Ports compatibles
 
-| Familia | Archivo de configuración | Compatibilidad inicial |
+### Probados en Nintendo Switch
+
+| Juego | Port | Mandos probados | Configuración |
+| --- | --- | --- | --- |
+| The Legend of Zelda: Ocarina of Time | Ship of Harkinian | Hyperkin N64 y Switch Pro | `shipofharkinian.json` |
+| The Legend of Zelda: Majora’s Mask | 2 Ship 2 Harkinian | Hyperkin N64 y Switch Pro | `2ship2harkinian.json` |
+| Super Mario 64 | Ghostship | Hyperkin N64 y Switch Pro | `ghostship.cfg.json` |
+
+La compatibilidad corresponde a las compilaciones probadas. En Ghostship se usa el formato de configuración `CVars.gControllers`. Los Zelda ofrecen un perfil compartido **Switch Pro / Joy-Con**. El juego elige el sensor activo cuando hay varios mandos conectados.
+
+### Coming soon
+
+| Juego | Port | Estado |
 | --- | --- | --- |
-| `soh` | `shipofharkinian.json` | Ship of Harkinian (Ocarina of Time), Switch 9.3.0 |
-| `2ship` | `2ship2harkinian.json` | 2 Ship 2 Harkinian (Majora’s Mask), Switch 5.0.1 |
+| Mario Kart 64 | SpaghettiKart | Detecta `spaghettify.cfg.json`. Perfil pendiente de validar. |
+| Star Fox 64 | Starship | Detecta `starship.cfg.json`. Perfil pendiente de validar. |
 
-HyperMap 64 busca esos archivos directamente en `/switch/` y en sus subcarpetas inmediatas. Omite las carpetas ilegibles. Si encuentra varias instalaciones, muestra la carpeta de cada una. Los botones C del Hyperkin deben llegar como direcciones del stick derecho. Hyperkin desactiva el giroscopio. Switch Pro / Joy-Con restaura la calibración guardada, si existe. El juego decide qué sensor leer cuando hay varios mandos conectados.
+## Instalación y uso
 
-## Registrar otro port
+1. Descarga `hypermap64.nro` desde la release y cópialo a `/switch/` en la microSD.
+2. Abre el port al menos una vez para que genere su JSON. Cierra el juego por completo antes de cambiar de perfil.
+3. Abre **HyperMap 64** desde Homebrew Menu. Usa **↑/↓** para elegir el port, **←/→** para elegir el mando y **A** para aplicar. Pulsa **X** para actualizar el catálogo o **B** para salir.
+4. Vuelve a abrir el port con el mando elegido como jugador 1.
 
-Para registrar una variante compatible que use otro nombre de archivo, copia `catalogo.ejemplo.json` a `/switch/hypermap64/catalogo.json` y ajusta cada entrada. Usa el nombre directo de la carpeta dentro de `/switch/`, el nombre de su JSON y la familia que corresponda. Pulsa **X** en HyperMap 64 para incorporarla.
+HyperMap 64 busca los JSON conocidos en `/switch/` y sus subcarpetas inmediatas. Si detecta varias instalaciones del mismo port, muestra la carpeta de cada copia. Los ports de **Coming soon** aparecen en el catálogo cuando se encuentra su JSON y el selector solo lo lee.
 
-Antes de registrarla, confirma que comparte el esquema de configuración de la familia elegida, la misma interpretación de los botones SDL, los mismos identificadores de N64 y las mismas opciones de cámara. La app comprueba la estructura y `ConfigVersion` al cargar entradas de ese catálogo. Para un port con otro formato se necesita un perfil específico.
+Si HyperMap 64 se cierra al abrirlo desde **Álbum**, prueba a abrir Homebrew Menu manteniendo **R** al iniciar un título. El registro de diagnóstico se guarda en `/switch/nxjs-debug.log`.
 
-El selector guarda una copia del JSON anterior con el sufijo `.selector-anterior` y conserva la calibración Pro aparte con el sufijo `.selector-gyro-pro`. Si necesitas revertir manualmente, cierra el port y recupera el JSON previo.
+## Mapeo y copias de seguridad
+
+- **Hyperkin N64.** El adaptador envía los botones C como direcciones del stick derecho. El perfil traduce esas direcciones a los cuatro botones C de N64.
+- **Switch Pro en Ghostship.** A, B, L, R y la cruceta se corresponden con los del N64. X activa C abajo, Y activa C izquierda, ZL activa Z y + activa Start. El stick derecho también acciona los cuatro botones C.
+- **Giroscopio en los Zelda.** El perfil Hyperkin lo desactiva. Al volver a Switch Pro / Joy-Con, el selector restaura la calibración guardada cuando existe.
+- **Archivos de respaldo.** El selector guarda la configuración anterior como `.selector-anterior`. También conserva la calibración de los Zelda en `.selector-gyro-pro` y las asignaciones analógicas del stick derecho de Ghostship en `.selector-stick-pro`.
+
+## Registrar una variante compatible
+
+Usa [`catalogo.ejemplo.json`](catalogo.ejemplo.json) como plantilla y guárdala en `/switch/hypermap64/catalogo.json`. Indica la carpeta inmediata dentro de `/switch/`, el nombre del JSON y la familia compatible. Pulsa **X** para actualizar el catálogo.
+
+Las variantes deben compartir con su familia el formato de configuración, los índices SDL y las opciones de cámara. HyperMap 64 verifica la estructura y `ConfigVersion` de las variantes registradas. Los ports con un formato propio requieren un perfil específico.
 
 ## Compilar y probar
 
@@ -38,4 +63,6 @@ npm test
 npm run build
 ```
 
-La compilación produce un `hypermap64.nro` con el runtime incluido. Usa [nx.js](https://github.com/TooTallNate/nx.js) y [jsonc-parser](https://github.com/microsoft/node-jsonc-parser). El NRO incluye sus avisos de licencia.
+La compilación genera `hypermap64.nro` con el runtime incluido. El proyecto usa [nx.js](https://github.com/TooTallNate/nx.js) y [jsonc-parser](https://github.com/microsoft/node-jsonc-parser).
+
+Desarrollado por **miguelfdz**.

@@ -27,7 +27,7 @@ function circle(ctx, x, y, radius, color) {
 
 function text(ctx, value, x, y, color, size) {
   ctx.fillStyle = color;
-  ctx.font = 'bold ' + size + 'px sans-serif';
+  ctx.font = size + 'px sans-serif';
   ctx.fillText(value, x, y);
 }
 

@@ -4,6 +4,10 @@ export const ROOT = 'sdmc:/switch';
 export const CATALOG = ROOT + '/hypermap64/catalogo.json';
 const directoryType = 0o040000;
 const fileType = 0o100000;
+const pendingPorts = [
+  { id: 'spaghettify', name: 'Mario Kart 64 · SpaghettiKart', file: 'spaghettify.cfg.json' },
+  { id: 'ship', name: 'Star Fox 64 · Starship', file: 'starship.cfg.json' },
+];
 
 function isType(fs, path, type) {
   try {
@@ -36,27 +40,31 @@ export function loadCatalog(fs, profiles, root = ROOT) {
     }
   }
 
-  function add(id, name, path, custom = false) {
+  function add(id, name, path, custom = false, detection = false) {
     const key = path.toLowerCase();
     if (entries.has(key)) return;
-    const entry = { id, name, path, custom, profile: profiles[id] };
+    const entry = { id, name, path, custom, detection, profile: profiles[id] };
     refreshEntry(fs, entry);
     entries.set(key, entry);
   }
 
-  for (const [id, profile] of Object.entries(profiles)) {
+  const registered = Object.entries(profiles).map(([id, profile]) => ({ id, ...profile }));
+  for (const { id, file, name, optional } of [...registered, ...pendingPorts]) {
+    const detection = !Object.hasOwn(profiles, id);
     const candidates = [id, ...folders.filter(name => name.toLowerCase() !== id.toLowerCase()), ''];
     const installed = candidates.filter(folder => {
       const dir = folder ? root + '/' + folder : root;
-      return isType(fs, dir, directoryType) && exists(fs, dir + '/' + profile.file);
+      const path = dir + '/' + file;
+      return isType(fs, dir, directoryType) &&
+        (detection || optional ? isType(fs, path, fileType) : exists(fs, path));
     });
     for (const folder of installed) {
       const dir = folder ? root + '/' + folder : root;
-      const name = installed.length > 1 ? profile.name + ' · ' + (folder || 'switch') : profile.name;
-      add(id, name, dir + '/' + profile.file);
+      const label = installed.length > 1 ? name + ' · ' + (folder || 'switch') : name;
+      add(id, label, dir + '/' + file, false, detection);
     }
-    if (!installed.length) {
-      customEntries.push([id, profile.name, root + '/' + id + '/' + profile.file, false]);
+    if (!installed.length && !detection && !optional) {
+      customEntries.push([id, name, root + '/' + id + '/' + file, false]);
     }
   }
 
@@ -87,10 +95,20 @@ export function loadCatalog(fs, profiles, root = ROOT) {
 
 export function refreshEntry(fs, game) {
   try {
+    if (game.detection) {
+      const config = JSON.parse(new TextDecoder().decode(fs.readFileSync(game.path)));
+      const controls = config.CVars?.gControllers;
+      if (!controls?.Port1?.Buttons || !controls.ButtonMappings) {
+        throw new Error('El formato de controles de esta instalación no se reconoce.');
+      }
+      game.error = '';
+      return;
+    }
     const source = readText(fs, game.path);
     if (source === null) throw new Error('No se encontró la configuración. Abre el port una vez.');
     const config = JSON.parse(source);
-    if (game.custom && config.ConfigVersion !== game.profile.configVersion) {
+    if (game.custom && (!Number.isInteger(game.profile.configVersion) ||
+        config.ConfigVersion !== game.profile.configVersion)) {
       throw new Error('La versión de configuración no coincide con la familia registrada.');
     }
     game.mode = activeProfile(config, game.profile);

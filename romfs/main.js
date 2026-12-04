@@ -31,6 +31,14 @@ let redraw = true;
 let lastRuntimeError;
 let firstMenu = true;
 
+function selectedMode(game) {
+  return game?.profile?.[modes[modeIndex].id] ? modes[modeIndex] : modes.find(mode => game?.profile?.[mode.id]);
+}
+
+function modeLabel(game, mode) {
+  return game.id === 'ghostship' && mode.id === 'pro' ? 'Switch Pro' : mode.label;
+}
+
 function trace(message) {
   console.printErr?.('[HyperMap 64] ' + message + '\n');
 }
@@ -59,9 +67,10 @@ function box(x, y, w, h, color) {
   ctx.fillRect(x, y, w, h);
 }
 
-function label(text, x, y, color = colors.light, size = 23, bold = false, maxWidth = 1100) {
+function label(text, x, y, color = colors.light, size = 23, maxWidth = 1100) {
   ctx.fillStyle = color;
-  ctx.font = (bold ? 'bold ' : '') + size + 'px sans-serif';
+  // nx.js solo registra el peso normal de la fuente del sistema.
+  ctx.font = size + 'px sans-serif';
   ctx.fillText(text, x, y, maxWidth);
 }
 
@@ -75,42 +84,60 @@ function draw() {
   ctx.scale(scale, scale);
 
   box(48, 48, 5, 92, colors.violet);
-  label('HyperMap 64', 72, 91, colors.light, 51, true);
+  label('HyperMap 64', 72, 91, colors.light, 51);
   label('Perfiles para mandos N64 en ports de Switch', 74, 130, colors.muted, 23);
-  label('v' + version + ' · miguelfdz', 1014, 91, colors.muted, 20, false, 216);
+  label('v' + version + ' · miguelfdz', 1014, 91, colors.muted, 20, 216);
 
   box(48, 168, 708, 392, colors.panel);
   box(780, 168, 452, 392, colors.panel);
-  label('Ports', 72, 204, colors.light, 25, true);
-  label((row + 1) + ' / ' + catalog.games.length, 652, 204, colors.muted, 19, false, 78);
+  label('Ports', 72, 204, colors.light, 25);
+  label((row + 1) + ' / ' + catalog.games.length, 652, 204, colors.muted, 19, 78);
   const first = Math.min(Math.max(0, row - 3), Math.max(0, catalog.games.length - 4));
   for (const [index, game] of catalog.games.slice(first, first + 4).entries()) {
     const active = index + first === row;
     const y = 222 + index * 79;
     box(64, y, 676, 68, active ? colors.frame : colors.row);
     if (active) box(64, y, 5, 68, colors.violet);
-    label(game.name, 84, y + 27, colors.light, 26, active, 504);
+    label(game.name, 84, y + 27, colors.light, 26, 504);
     const selected = modes.find(mode => mode.id === game.mode);
-    label(game.error ? 'Configuración no disponible' : selected?.label || 'Configuración personalizada',
-      84, y + 51, game.error ? colors.red : colors.muted, 17, false, 615);
+    const detail = game.detection ? 'Detectado · Perfil pendiente'
+      : selected ? modeLabel(game, selected) : 'Configuración personalizada';
+    label(game.error ? 'Configuración no disponible' : detail,
+      84, y + 51, game.error ? colors.red : colors.muted, 17, 615);
   }
 
-  label('Perfil a aplicar', 803, 205, colors.light, 25, true);
-  for (const [i, mode] of modes.entries()) {
-    const selected = i === modeIndex;
+  const game = catalog.games[row];
+  const available = modes.filter(mode => game?.profile?.[mode.id]);
+  const selected = selectedMode(game);
+  label(available.length ? 'Perfil a aplicar' : 'Perfil pendiente', 803, 205, colors.light, 25);
+  for (const [i, mode] of available.entries()) {
     const x = 799 + 210 * i;
-    box(x, 226, 202, 49, selected ? colors.violet : colors.row);
-    label(mode.label, x + 12, 257, selected ? colors.bg : colors.light, 20, selected, 180);
+    const width = available.length === 1 ? 412 : 202;
+    box(x, 226, width, 49, selected === mode ? colors.violet : colors.row);
+    label(modeLabel(game, mode),
+      x + 12, 257, selected === mode ? colors.bg : colors.light, 20, width - 22);
   }
-  drawController(ctx, modes[modeIndex].id, 804, 284, 403, 224);
-  const hyperkin = modes[modeIndex].id === 'hyperkin';
-  label(hyperkin ? 'Botones C originales · Sin giroscopio' : 'Stick derecho y controles por movimiento',
-    806, 528, hyperkin ? colors.yellow : colors.green, 20, false, 405);
+  if (selected) {
+    drawController(ctx, selected.id, 804, 284, 403, 224);
+    if (game.id === 'ghostship') {
+      const hyperkin = selected.id === 'hyperkin';
+      label(hyperkin ? 'Botones C del N64 · Sin giroscopio' : 'X: C↓   Y: C←   Stick derecho: botones C',
+        806, 528, hyperkin ? colors.yellow : colors.green, 19, 405);
+    } else {
+      const hyperkin = selected.id === 'hyperkin';
+      label(hyperkin ? 'Botones C originales · Sin giroscopio' : 'Stick derecho y controles por movimiento',
+        806, 528, hyperkin ? colors.yellow : colors.green, 20, 405);
+    }
+  } else {
+    label('Configuración detectada.', 803, 260, colors.muted, 20, 401);
+  }
 
-  const message = status || catalog.games[row]?.error || catalog.warning || 'Cierra el juego antes de aplicar un perfil.';
-  label(message, 49, 603, failed || (!status && catalog.games[row]?.error) ? colors.red : colors.muted, 22, false, 1178);
+  const message = status || game?.error || catalog.warning || (game?.detection
+    ? 'El perfil de este port aún está pendiente.' : 'Cierra el juego antes de aplicar un perfil.');
+  label(message, 49, 603, failed || (!status && game?.error) ? colors.red : colors.muted, 22, 1178);
   box(48, 626, 1184, 1, colors.frame);
-  label('Cruceta  Elegir        A  Aplicar        X  Actualizar        B  Salir', 49, 666, colors.muted, 23);
+  label(selected && !game.error ? 'Cruceta  Elegir        A  Aplicar        X  Actualizar        B  Salir'
+    : 'Cruceta  Elegir        X  Actualizar        B  Salir', 49, 666, colors.muted, 23);
   ctx.restore();
 }
 
@@ -133,7 +160,8 @@ function frame() {
     status = '';
     redraw = true;
   }
-  if (edge('Left') || edge('Right')) {
+  const selectedGame = catalog.games[row];
+  if (selectedGame?.profile?.hyperkin && selectedGame.profile.pro && (edge('Left') || edge('Right'))) {
     modeIndex = 1 - modeIndex;
     status = '';
     redraw = true;
@@ -146,14 +174,14 @@ function frame() {
     failed = Boolean(status);
     redraw = true;
   }
-  if (edge('A')) {
+  if (edge('A') && selectedMode(catalog.games[row])) {
     const game = catalog.games[row];
-    const mode = modes[modeIndex];
+    const mode = selectedMode(game);
     try {
       refreshEntry(Switch, game);
       if (game.error) throw new Error(game.error);
       game.mode = changeProfile(Switch, game.path, game.profile, mode.id, game.id === 'soh');
-      status = mode.label + ' aplicado. Vuelve a abrir el juego.';
+      status = modeLabel(game, mode) + ' aplicado. Vuelve a abrir el juego.';
       failed = false;
     } catch (error) {
       status = error.message;

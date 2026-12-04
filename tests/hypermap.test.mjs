@@ -80,7 +80,39 @@ test('una carpeta ilegible no bloquea el catálogo', () => {
   assert.equal(catalog.games.find(game => game.path === path)?.mode, 'pro');
 });
 
-for (const [id, profile] of Object.entries(profiles)) {
+test('detecta ports de Harbour Masters sin asignarles un perfil de Zelda ni tocar sus archivos', () => {
+  const ghost = ROOT + '/Super Mario 64/ghostship.cfg.json';
+  const kart = ROOT + '/spaghetti/spaghettify.cfg.json';
+  const star = ROOT + '/starship.cfg.json';
+  const backup = ROOT + '/sm64/ghostship.cfg.json.selector-anterior';
+  const source = fixture(profiles.soh);
+  const legacy = JSON.stringify({ CVars: { gControllers: JSON.parse(source).CVars.gSettings.Controllers } });
+  const input = {
+    [ghost]: legacy,
+    [kart]: legacy,
+    [star]: '{}',
+    [backup]: source,
+    [CATALOG]: JSON.stringify({ version: 1, ports: [
+      { nombre: 'Ghostship como Zelda', carpeta: 'Super Mario 64',
+        configuracion: 'ghostship.cfg.json', compatibilidad: 'soh' },
+    ] }),
+  };
+  const device = fakeSwitch([ROOT, ROOT + '/Super Mario 64', ROOT + '/spaghetti', ROOT + '/sm64'], input);
+  const { games } = loadCatalog(device, profiles);
+  const detected = games.filter(game => game.detection);
+  assert.equal(detected.length, 2);
+  const mario = games.find(game => game.path === ghost);
+  assert.equal(mario?.name, 'Super Mario 64 · Ghostship');
+  assert.equal(mario.error, '');
+  assert.ok(mario.profile.pro && mario.profile.hyperkin);
+  assert.equal(detected.find(game => game.path === kart)?.error, '');
+  assert.match(detected.find(game => game.path === star)?.error ?? '', /formato/);
+  assert.ok(detected.every(game => game.profile === undefined && game.mode === undefined));
+  assert.deepEqual(Object.fromEntries(device.files), input);
+});
+
+for (const id of ['2ship', 'soh']) {
+  const profile = profiles[id];
   test('alterna Hyperkin y Pro en ' + id, () => {
     const path = ROOT + '/' + id + '/' + profile.file;
     const device = fakeSwitch([ROOT], { [path]: fixture(profile) });
@@ -96,10 +128,63 @@ for (const [id, profile] of Object.entries(profiles)) {
     assert.ok(device.files.has(path + '.selector-anterior'));
   });
 }
+
+test('Ghostship usa los botones del Pro y conserva los sticks, la vibración y las asignaciones extra', () => {
+  const path = ROOT + '/sm64/ghostship.cfg.json';
+  const controls = JSON.parse(fixture(profiles.soh)).CVars.gSettings.Controllers;
+  controls.Port1.Buttons['64ButtonMappingIds'] = 'P0-B64-SDLB7,';
+  controls.ButtonMappings['P0-B64-SDLB7'] = { Bitmask: 64, SDLControllerButton: 7 };
+  controls.RumbleMappings = { P0: { HighFrequencyIntensity: 50 } };
+  const source = { CVars: { gControllers: structuredClone(controls) } };
+  const device = fakeSwitch([ROOT, ROOT + '/sm64'], { [path]: JSON.stringify(source) });
+  assert.equal(changeProfile(device, path, profiles.ghostship, 'pro', false), 'pro');
+  const updated = JSON.parse(device.files.get(path)).CVars.gControllers;
+  assert.equal(updated.Port1.Buttons['32768ButtonMappingIds'], 'P0-B32768-SDLB1,');
+  assert.equal(updated.Port1.Buttons['16384ButtonMappingIds'], 'P0-B16384-SDLB0,');
+  assert.equal(updated.Port1.Buttons['4ButtonMappingIds'], 'P0-B4-SDLA3-ADP,P0-B4-SDLB3,');
+  assert.equal(updated.Port1.Buttons['2ButtonMappingIds'], 'P0-B2-SDLA2-ADN,P0-B2-SDLB2,');
+  assert.equal(updated.Port1.Buttons['8192ButtonMappingIds'], 'P0-B8192-SDLA4-ADP,');
+  assert.equal(updated.Port1.Buttons['64ButtonMappingIds'], 'P0-B64-SDLB7,');
+  assert.deepEqual(updated.ButtonMappings['P0-B64-SDLB7'], controls.ButtonMappings['P0-B64-SDLB7']);
+  assert.deepEqual(updated.Port1.RightStick, controls.Port1.RightStick);
+  assert.deepEqual(updated.GyroMappings, controls.GyroMappings);
+  assert.deepEqual(updated.RumbleMappings, controls.RumbleMappings);
+  const stickSetting = updated.Port1.RightStick;
+  stickSetting.Deadzone = 29;
+  stickSetting.LeftAxisDirectionMappingIds += 'P0-S1-D0-KB4,';
+  updated.AxisDirectionMappings['P0-S1-D0-KB4'] = { KeyboardScancode: 4 };
+  device.files.set(path, JSON.stringify({ CVars: { gControllers: updated } }));
+  for (const mode of ['hyperkin', 'hyperkin', 'pro', 'hyperkin', 'pro']) {
+    assert.equal(changeProfile(device, path, profiles.ghostship, mode, false), mode);
+    const next = JSON.parse(device.files.get(path)).CVars.gControllers;
+    assert.deepEqual(next.RumbleMappings, controls.RumbleMappings);
+    assert.equal(next.Port1.RightStick.Deadzone, 29);
+    if (mode === 'hyperkin') {
+      assert.equal(next.Port1.Buttons['8192ButtonMappingIds'], 'P0-B8192-SDLB9,');
+      assert.equal(next.Port1.Buttons['32ButtonMappingIds'], 'P0-B32-SDLA5-ADP,');
+      assert.equal(next.Port1.Buttons['16ButtonMappingIds'], 'P0-B16-SDLB10,');
+      assert.equal(next.Port1.Buttons['4ButtonMappingIds'], 'P0-B4-SDLA3-ADP,');
+      assert.equal(next.Port1.Buttons['2ButtonMappingIds'], 'P0-B2-SDLA2-ADN,');
+      assert.equal(next.Port1.RightStick.LeftAxisDirectionMappingIds, 'P0-S1-D0-KB4,');
+      assert.equal(next.Port1.RightStick.RightAxisDirectionMappingIds, '');
+      for (const id of Object.keys(next.AxisDirectionMappings).filter(id => /^P0-S1-D\d+-SDL/.test(id))) {
+        delete next.AxisDirectionMappings[id];
+      }
+      device.files.set(path, JSON.stringify({ CVars: { gControllers: next } }));
+    } else {
+      assert.deepEqual(next, updated);
+    }
+  }
+});
 test('el menú detecta y selecciona un port, aplica el perfil y sale con B', async () => {
   const path = ROOT + '/soh/shipofharkinian.json';
-  const device = fakeSwitch([ROOT, ROOT + '/soh'], {
+  const ghost = ROOT + '/sm64/ghostship.cfg.json';
+  const kart = ROOT + '/spaghettify.cfg.json';
+  const legacy = JSON.stringify({ CVars: { gControllers: JSON.parse(fixture(profiles.soh)).CVars.gSettings.Controllers } });
+  const device = fakeSwitch([ROOT, ROOT + '/soh', ROOT + '/sm64'], {
     [path]: fixture(profiles.soh),
+    [ghost]: legacy,
+    [kart]: legacy,
     'romfs:/profiles.json': JSON.stringify(profiles),
     'romfs:/build-info.json': '{"version":"2.0.0"}',
   });
@@ -109,6 +194,11 @@ test('el menú detecta y selecciona un port, aplica el perfil y sale con B', asy
   const context = Object.fromEntries(['fillRect', 'save', 'restore', 'translate', 'scale',
     'beginPath', 'arc', 'fill', 'moveTo', 'lineTo', 'bezierCurveTo', 'closePath', 'stroke'].map(method => [method, () => {}]));
   context.createLinearGradient = () => ({ addColorStop() {} });
+  Object.defineProperty(context, 'font', {
+    set(value) {
+      assert.match(value, /^\d+(?:\.\d+)?px sans-serif$/, 'nx.js recarga la fuente si se solicita otro peso');
+    },
+  });
   context.fillText = text => labels.push(text);
   globalThis.screen = { width: 1280, height: 720, getContext: () => context };
   let next;
@@ -135,6 +225,31 @@ test('el menú detecta y selecciona un port, aplica el perfil y sale con B', asy
   tick();
   tick(1);
   assert.ok(labels.some(text => text.includes('Switch Pro / Joy-Con aplicado')));
+  tick();
+  tick(13);
+  assert.ok(labels.some(text => text.includes('X: C↓')));
+  tick();
+  tick(1);
+  assert.ok(labels.some(text => text.includes('Switch Pro aplicado')));
+  assert.ok(device.files.has(ghost + '.selector-anterior'));
+  tick();
+  tick(14);
+  assert.ok(labels.includes('Botones C del N64 · Sin giroscopio'));
+  tick();
+  tick(1);
+  assert.ok(labels.some(text => text.includes('Hyperkin N64 aplicado')));
+  tick();
+  tick(15);
+  tick();
+  tick(1);
+  assert.ok(labels.some(text => text.includes('Switch Pro aplicado')));
+  tick();
+  tick(13);
+  assert.ok(labels.includes('Perfil pendiente'));
+  tick();
+  tick(1);
+  assert.equal(device.files.get(kart), legacy);
+  assert.ok(!device.files.has(kart + '.selector-anterior'));
   tick();
   tick(0);
   assert.equal(device.exited, true);
