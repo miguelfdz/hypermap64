@@ -1,25 +1,26 @@
 import { changeProfile } from './config.js';
 import { loadCatalog, refreshEntry } from './catalog.js';
+import { drawController } from './controllers.js';
 
 function readEmbedded(name) {
   return JSON.parse(new TextDecoder().decode(Switch.readFileSync('romfs:/' + name)));
 }
 
-const profiles = readEmbedded('profiles.json');
-const { version } = readEmbedded('build-info.json');
 const modes = [
   { id: 'hyperkin', label: 'Hyperkin N64' },
   { id: 'pro', label: 'Switch Pro / Joy-Con' },
 ];
-const ctx = screen.getContext('2d');
 const buttonIds = { B: 0, A: 1, X: 3, Up: 12, Down: 13, Left: 14, Right: 15 };
 const colors = {
   bg: '#141322', panel: '#201f34', row: '#2b2942', frame: '#393553', violet: '#ad98fd',
-  light: '#f5f2ff', muted: '#b8b2cd', blue: '#78aefc', green: '#6fe2b2',
+  light: '#f5f2ff', muted: '#b8b2cd', green: '#6fe2b2',
   yellow: '#f8cd61', red: '#ff969c',
 };
 
-let catalog = loadCatalog(Switch, profiles);
+let ctx;
+let profiles;
+let version;
+let catalog;
 let row = 0;
 let modeIndex = 0;
 let previous = new Set();
@@ -28,12 +29,17 @@ let status = '';
 let failed = false;
 let redraw = true;
 let lastRuntimeError;
+let firstMenu = true;
+
+function trace(message) {
+  console.printErr?.('[HyperMap 64] ' + message + '\n');
+}
 
 function report(error) {
-  const detail = error?.stack || String(error);
+  const detail = [String(error), error?.stack].filter(Boolean).join('\n');
   if (detail === lastRuntimeError) return;
   lastRuntimeError = detail;
-  console.printErr('[HyperMap 64] ' + detail + '\n');
+  trace(detail);
   status = 'Error de la app. Revisa /switch/nxjs-debug.log.';
   failed = true;
   redraw = true;
@@ -57,43 +63,6 @@ function label(text, x, y, color = colors.light, size = 23, bold = false, maxWid
   ctx.fillStyle = color;
   ctx.font = (bold ? 'bold ' : '') + size + 'px sans-serif';
   ctx.fillText(text, x, y, maxWidth);
-}
-
-function disk(x, y, radius, color) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function controller() {
-  ctx.save();
-  ctx.translate(818, 287);
-  ctx.fillStyle = '#77718e';
-  ctx.beginPath();
-  ctx.moveTo(15, 15);
-  ctx.bezierCurveTo(50, -6, 290, -6, 325, 15);
-  ctx.bezierCurveTo(357, 40, 350, 109, 346, 147);
-  ctx.bezierCurveTo(340, 178, 316, 170, 300, 142);
-  ctx.lineTo(263, 109);
-  ctx.lineTo(219, 109);
-  ctx.lineTo(193, 177);
-  ctx.bezierCurveTo(178, 205, 161, 205, 146, 177);
-  ctx.lineTo(118, 109);
-  ctx.lineTo(77, 109);
-  ctx.lineTo(39, 142);
-  ctx.bezierCurveTo(25, 169, 1, 175, -5, 148);
-  ctx.bezierCurveTo(-9, 108, -17, 40, 15, 15);
-  ctx.fill();
-  box(42, 60, 47, 15, '#242337');
-  box(58, 44, 15, 47, '#242337');
-  disk(168, 57, 8, '#e76b7b');
-  disk(169, 111, 23, '#3d3a51');
-  disk(169, 108, 12, '#bab5cc');
-  disk(270, 79, 15, colors.blue);
-  disk(243, 94, 14, colors.green);
-  for (const [x, y] of [[301, 28], [301, 66], [282, 47], [320, 47]]) disk(x, y, 8, colors.yellow);
-  ctx.restore();
 }
 
 function draw() {
@@ -133,7 +102,7 @@ function draw() {
     box(x, 226, 202, 49, selected ? colors.violet : colors.row);
     label(mode.label, x + 12, 257, selected ? colors.bg : colors.light, 20, selected, 180);
   }
-  controller();
+  drawController(ctx, modes[modeIndex].id, 804, 284, 403, 224);
   const hyperkin = modes[modeIndex].id === 'hyperkin';
   label(hyperkin ? 'Botones C originales · Sin giroscopio' : 'Stick derecho y controles por movimiento',
     806, 528, hyperkin ? colors.yellow : colors.green, 20, false, 405);
@@ -197,7 +166,46 @@ function frame() {
   if (redraw) {
     redraw = false;
     draw();
+    if (firstMenu) {
+      firstMenu = false;
+      trace('Menú dibujado');
+    }
   }
 }
 
-requestAnimationFrame(frame);
+function start() {
+  try {
+    trace('Iniciando. Tipo de applet: ' + (Switch.appletType?.() ?? 'desconocido'));
+    ctx = screen.getContext('2d');
+    if (!ctx) throw new Error('Pantalla 2D no disponible');
+    trace('Canvas disponible: ' + screen.width + 'x' + screen.height);
+    box(0, 0, screen.width, screen.height, colors.bg);
+    label('HyperMap 64', 48, 84);
+    label('Cargando catálogo…', 48, 126, colors.muted);
+    requestAnimationFrame(() => {
+      try {
+        profiles = readEmbedded('profiles.json');
+        ({ version } = readEmbedded('build-info.json'));
+        trace('Perfiles cargados');
+        catalog = loadCatalog(Switch, profiles);
+        trace('Catálogo cargado: ' + catalog.games.length + ' entradas');
+        requestAnimationFrame(frame);
+      } catch (error) {
+        showStartupError(error);
+      }
+    });
+  } catch (error) {
+    showStartupError(error);
+  }
+}
+
+function showStartupError(error) {
+  report(error);
+  if (!ctx) return;
+  box(0, 0, screen.width, screen.height, colors.bg);
+  label('HyperMap 64', 48, 84);
+  label('Error al iniciar. Revisa /switch/nxjs-debug.log.', 48, 126, colors.red);
+  label('Pulsa + para salir', 48, 165, colors.muted);
+}
+
+start();

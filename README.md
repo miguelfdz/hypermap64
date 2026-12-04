@@ -9,7 +9,7 @@ Selector de perfiles de control para ports nativos de Nintendo Switch. Autor: **
 3. Abre **HyperMap 64** en Homebrew Menu. Usa la cruceta para elegir el port y el mando, **A** para aplicar y **B** para salir. **X** vuelve a leer el catálogo.
 4. Abre el port con el mando elegido como jugador 1.
 
-Esta versión desactiva JIT y usa el renderizador por CPU para reducir el consumo de memoria. Falta verificar la apertura desde **Álbum** en hardware. La entrada a Homebrew Menu manteniendo **R** al abrir un título sigue disponible si Álbum falla.
+El runtime elige el renderizador según el modo de arranque. Si **Álbum** falla, abre Homebrew Menu manteniendo **R** al iniciar un título y revisa `/switch/nxjs-debug.log` si aparece un error.
 
 ## Ports y mandos
 
@@ -18,7 +18,7 @@ Esta versión desactiva JIT y usa el renderizador por CPU para reducir el consum
 | `soh` | `shipofharkinian.json` | Ship of Harkinian (Ocarina of Time), Switch 9.3.0 |
 | `2ship` | `2ship2harkinian.json` | 2 Ship 2 Harkinian (Majora’s Mask), Switch 5.0.1 |
 
-HyperMap 64 busca esos archivos directamente en `/switch/` y en sus subcarpetas inmediatas. Si encuentra varias instalaciones, muestra la carpeta de cada una. Los botones C del Hyperkin deben llegar como direcciones del stick derecho. Hyperkin desactiva el giroscopio. Switch Pro / Joy-Con restaura la calibración guardada, si existe. El juego decide qué sensor leer cuando hay varios mandos conectados.
+HyperMap 64 busca esos archivos directamente en `/switch/` y en sus subcarpetas inmediatas. Omite las carpetas ilegibles. Si encuentra varias instalaciones, muestra la carpeta de cada una. Los botones C del Hyperkin deben llegar como direcciones del stick derecho. Hyperkin desactiva el giroscopio. Switch Pro / Joy-Con restaura la calibración guardada, si existe. El juego decide qué sensor leer cuando hay varios mandos conectados.
 
 ## Registrar otro port
 

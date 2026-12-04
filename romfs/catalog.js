@@ -6,7 +6,11 @@ const directoryType = 0o040000;
 const fileType = 0o100000;
 
 function isType(fs, path, type) {
-  return (fs.statSync(path)?.mode & 0o170000) === type;
+  try {
+    return (fs.statSync(path)?.mode & 0o170000) === type;
+  } catch {
+    return false;
+  }
 }
 
 function exists(fs, path) {
@@ -22,8 +26,15 @@ function simpleName(value) {
 export function loadCatalog(fs, profiles, root = ROOT) {
   const entries = new Map();
   const customEntries = [];
-  const folders = isType(fs, root, directoryType) ? (fs.readDirSync(root) ?? []) : [];
   const problems = [];
+  let folders = [];
+  if (isType(fs, root, directoryType)) {
+    try {
+      folders = (fs.readDirSync(root) ?? []).filter(simpleName);
+    } catch {
+      problems.push('No se pudo listar /switch/. Se comprobarán las rutas conocidas.');
+    }
+  }
 
   function add(id, name, path, custom = false) {
     const key = path.toLowerCase();

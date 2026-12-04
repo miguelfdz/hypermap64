@@ -66,6 +66,20 @@ test('registra copias detectadas y variantes declaradas, con validación de vers
   assert.equal(games.find(x => x.name === 'Mi port').mode, 'pro');
 });
 
+test('una carpeta ilegible no bloquea el catálogo', () => {
+  const unreadable = ROOT + '/carpeta-ilegible';
+  const alternate = ROOT + '/otra-copia';
+  const path = alternate + '/shipofharkinian.json';
+  const device = fakeSwitch([ROOT, unreadable, alternate], { [path]: fixture(profiles.soh) });
+  const statSync = device.statSync;
+  device.statSync = candidate => {
+    if (candidate === unreadable) throw new Error('simulated stat error');
+    return statSync(candidate);
+  };
+  const catalog = loadCatalog(device, profiles);
+  assert.equal(catalog.games.find(game => game.path === path)?.mode, 'pro');
+});
+
 for (const [id, profile] of Object.entries(profiles)) {
   test('alterna Hyperkin y Pro en ' + id, () => {
     const path = ROOT + '/' + id + '/' + profile.file;
@@ -93,7 +107,8 @@ test('el menú detecta y selecciona un port, aplica el perfil y sale con B', asy
   globalThis.Switch = device;
   const labels = [];
   const context = Object.fromEntries(['fillRect', 'save', 'restore', 'translate', 'scale',
-    'beginPath', 'arc', 'fill', 'moveTo', 'lineTo', 'bezierCurveTo'].map(method => [method, () => {}]));
+    'beginPath', 'arc', 'fill', 'moveTo', 'lineTo', 'bezierCurveTo', 'closePath', 'stroke'].map(method => [method, () => {}]));
+  context.createLinearGradient = () => ({ addColorStop() {} });
   context.fillText = text => labels.push(text);
   globalThis.screen = { width: 1280, height: 720, getContext: () => context };
   let next;
@@ -106,13 +121,17 @@ test('el menú detecta y selecciona un port, aplica el perfil y sale con B', asy
   }});
   await import('../romfs/main.js');
   const tick = (...pressed) => { keys = pressed; next(); };
+  assert.ok(labels.includes('Cargando catálogo…'));
+  tick();
   tick();
   assert.ok(labels.includes('HyperMap 64'));
   assert.ok(labels.includes('Ocarina of Time'));
+  assert.ok(labels.includes('START'));
   tick(1);
   assert.ok(labels.some(text => text.includes('Hyperkin N64 aplicado')));
   tick();
   tick(15);
+  assert.ok(labels.includes('⌂'));
   tick();
   tick(1);
   assert.ok(labels.some(text => text.includes('Switch Pro / Joy-Con aplicado')));
