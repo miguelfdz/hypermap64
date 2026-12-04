@@ -149,7 +149,11 @@ function n64(ctx) {
   }
 }
 
+const PRO_WIDTH_SCALE = 0.84;
+
 function pro(ctx) {
+  ctx.save();
+  ctx.scale(PRO_WIDTH_SCALE, 1);
   outline(ctx, '#232731', '#090c12', () => {
     ctx.moveTo(35, 71);
     ctx.bezierCurveTo(51, 35, 85, 30, 122, 40);
@@ -183,20 +187,23 @@ function pro(ctx) {
     ctx.bezierCurveTo(29, 114, 35, 80, 62, 63);
   });
 
-  stick(ctx, 91, 101, 31, false);
-  dpad(ctx, 132, 155, 22);
-  stick(ctx, 236, 151, 30, false);
+  ctx.restore();
+
+  const xInShell = x => x * PRO_WIDTH_SCALE;
+  stick(ctx, xInShell(91), 101, 31, false);
+  dpad(ctx, xInShell(132), 155, 22);
+  stick(ctx, xInShell(236), 151, 30, false);
   for (const [x, y, name] of [[163, 84, '−'], [226, 84, '+'], [176, 111, '□'], [216, 111, '⌂']]) {
-    cap(ctx, x, y, 8, '#5e6774', '#303641', name);
+    cap(ctx, xInShell(x), y, 8, '#5e6774', '#303641', name);
   }
   for (const [x, y, name] of [[305, 75, 'X'], [332, 99, 'A'], [305, 123, 'B'], [278, 99, 'Y']]) {
-    cap(ctx, x, y, 12, '#626b77', '#252b35', name);
+    cap(ctx, xInShell(x), y, 12, '#626b77', '#252b35', name);
   }
 }
 
 export function drawController(ctx, mode, x, y, width, height) {
   const hyperkin = mode === 'hyperkin';
-  const baseWidth = hyperkin ? 420 : 400;
+  const baseWidth = hyperkin ? 420 : 400 * PRO_WIDTH_SCALE;
   const baseHeight = hyperkin ? 390 : 265;
   const scale = Math.min(width / baseWidth, height / baseHeight);
   ctx.save();
