@@ -36,7 +36,7 @@ export function loadCatalog(fs, profiles, root = ROOT) {
     try {
       folders = (fs.readDirSync(root) ?? []).filter(simpleName);
     } catch {
-      problems.push('No se pudo listar /switch/. Se comprobarán las rutas conocidas.');
+      problems.push('Could not list /switch/. Checking known paths.');
     }
   }
 
@@ -73,20 +73,20 @@ export function loadCatalog(fs, profiles, root = ROOT) {
     if (catalog !== null) {
       const parsed = JSON.parse(catalog);
       if (parsed.version !== 1 || !Array.isArray(parsed.ports)) {
-        throw new Error('Formato de catálogo inválido.');
+        throw new Error('Invalid catalog format.');
       }
       for (const row of parsed.ports) {
         if (!Object.hasOwn(profiles, row?.compatibilidad) ||
             !simpleName(row.nombre) || !simpleName(row.carpeta) ||
             !simpleName(row.configuracion) || !row.configuracion.toLowerCase().endsWith('.json')) {
-          problems.push('Hay una entrada inválida en el catálogo.');
+          problems.push('The catalog contains an invalid entry.');
           continue;
         }
         add(row.compatibilidad, row.nombre, root + '/' + row.carpeta + '/' + row.configuracion, true);
       }
     }
   } catch (error) {
-    problems.push('Catálogo: ' + error.message);
+    problems.push('Catalog: ' + error.message);
   }
 
   for (const entry of customEntries) add(...entry);
@@ -99,17 +99,17 @@ export function refreshEntry(fs, game) {
       const config = JSON.parse(new TextDecoder().decode(fs.readFileSync(game.path)));
       const controls = config.CVars?.gControllers;
       if (!controls?.Port1?.Buttons || !controls.ButtonMappings) {
-        throw new Error('El formato de controles de esta instalación no se reconoce.');
+        throw new Error('Unrecognized controller configuration format.');
       }
       game.error = '';
       return;
     }
     const source = readText(fs, game.path);
-    if (source === null) throw new Error('No se encontró la configuración. Abre el port una vez.');
+    if (source === null) throw new Error('Configuration not found. Open the port once.');
     const config = JSON.parse(source);
     if (game.custom && (!Number.isInteger(game.profile.configVersion) ||
         config.ConfigVersion !== game.profile.configVersion)) {
-      throw new Error('La versión de configuración no coincide con la familia registrada.');
+      throw new Error('The configuration version does not match the selected port family.');
     }
     game.mode = activeProfile(config, game.profile);
     game.error = '';

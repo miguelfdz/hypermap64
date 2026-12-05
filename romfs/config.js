@@ -10,7 +10,7 @@ function port1(config, game) {
   if (!controllers?.Port1?.Buttons || !controllers.ButtonMappings ||
       !controllers.AxisDirectionMappings || (!game?.controllerKey && !controllers.Port1.RightStick) ||
       Object.values(controllers.Port1.Buttons).some(ids => typeof ids !== 'string')) {
-    throw new Error('La configuración del puerto 1 no tiene el formato esperado.');
+    throw new Error('Unexpected Player 1 configuration format.');
   }
   return controllers;
 }
@@ -199,9 +199,9 @@ function toggleRightStick(fs, path, config, game, mode) {
 }
 
 export function changeProfile(fs, path, game, mode, usesMappingFile) {
-  if (!game?.[mode]) throw new Error('Este perfil todavía no está disponible para el port.');
+  if (!game?.[mode]) throw new Error('This profile is not available for the port yet.');
   const before = readText(fs, path);
-  if (before === null) throw new Error('No se encontró la configuración del juego.');
+  if (before === null) throw new Error('Game configuration not found.');
   const previous = JSON.parse(before);
   const config = JSON.parse(before);
   const gyroPath = path + '.selector-gyro-pro';

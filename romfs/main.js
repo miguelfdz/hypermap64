@@ -48,7 +48,7 @@ function report(error) {
   if (detail === lastRuntimeError) return;
   lastRuntimeError = detail;
   trace(detail);
-  status = 'Error de la app. Revisa /switch/nxjs-debug.log.';
+  status = 'App error. Check /switch/nxjs-debug.log.';
   failed = true;
   redraw = true;
 }
@@ -69,7 +69,7 @@ function box(x, y, w, h, color) {
 
 function label(text, x, y, color = colors.light, size = 23, maxWidth = 1100) {
   ctx.fillStyle = color;
-  // nx.js solo registra el peso normal de la fuente del sistema.
+  // nx.js only registers the regular weight of the system font.
   ctx.font = size + 'px sans-serif';
   ctx.fillText(text, x, y, maxWidth);
 }
@@ -85,7 +85,7 @@ function draw() {
 
   box(48, 48, 5, 92, colors.violet);
   label('HyperMap 64', 72, 91, colors.light, 51);
-  label('Perfiles para mandos N64 en ports de Switch', 74, 130, colors.muted, 23);
+  label('N64 controller profiles for Switch ports', 74, 130, colors.muted, 23);
   label('v' + version + ' · miguelfdz', 1014, 91, colors.muted, 20, 216);
 
   box(48, 168, 708, 392, colors.panel);
@@ -100,16 +100,16 @@ function draw() {
     if (active) box(64, y, 5, 68, colors.violet);
     label(game.name, 84, y + 27, colors.light, 26, 504);
     const selected = modes.find(mode => mode.id === game.mode);
-    const detail = game.detection ? 'Detectado · Perfil pendiente'
-      : selected ? modeLabel(game, selected) : 'Configuración personalizada';
-    label(game.error ? 'Configuración no disponible' : detail,
+    const detail = game.detection ? 'Detected · Profile pending'
+      : selected ? modeLabel(game, selected) : 'Custom configuration';
+    label(game.error ? 'Configuration unavailable' : detail,
       84, y + 51, game.error ? colors.red : colors.muted, 17, 615);
   }
 
   const game = catalog.games[row];
   const available = modes.filter(mode => game?.profile?.[mode.id]);
   const selected = selectedMode(game);
-  label(available.length ? 'Perfil a aplicar' : 'Perfil pendiente', 803, 205, colors.light, 25);
+  label(available.length ? 'Select a profile' : 'Profile pending', 803, 205, colors.light, 25);
   for (const [i, mode] of available.entries()) {
     const x = 799 + 210 * i;
     const width = available.length === 1 ? 412 : 202;
@@ -121,23 +121,23 @@ function draw() {
     drawController(ctx, selected.id, 804, 284, 403, 224);
     if (game.id === 'ghostship') {
       const hyperkin = selected.id === 'hyperkin';
-      label(hyperkin ? 'Botones C del N64 · Sin giroscopio' : 'X: C↓   Y: C←   Stick derecho: botones C',
+      label(hyperkin ? 'N64 C buttons · No gyro' : 'X → C↓   Y → C←   Right stick → C buttons',
         806, 528, hyperkin ? colors.yellow : colors.green, 19, 405);
     } else {
       const hyperkin = selected.id === 'hyperkin';
-      label(hyperkin ? 'Botones C originales · Sin giroscopio' : 'Stick derecho y controles por movimiento',
+      label(hyperkin ? 'Original C buttons · No gyro' : 'Right stick and motion controls',
         806, 528, hyperkin ? colors.yellow : colors.green, 20, 405);
     }
   } else {
-    label('Configuración detectada.', 803, 260, colors.muted, 20, 401);
+    label('Configuration detected.', 803, 260, colors.muted, 20, 401);
   }
 
   const message = status || game?.error || catalog.warning || (game?.detection
-    ? 'El perfil de este port aún está pendiente.' : 'Cierra el juego antes de aplicar un perfil.');
+    ? 'A profile for this port is still pending.' : 'Close the game before applying a profile.');
   label(message, 49, 603, failed || (!status && game?.error) ? colors.red : colors.muted, 22, 1178);
   box(48, 626, 1184, 1, colors.frame);
-  label(selected && !game.error ? 'Cruceta  Elegir        A  Aplicar        X  Actualizar        B  Salir'
-    : 'Cruceta  Elegir        X  Actualizar        B  Salir', 49, 666, colors.muted, 23);
+  label(selected && !game.error ? 'D-pad  Select        A  Apply        X  Refresh        B  Exit'
+    : 'D-pad  Select        X  Refresh        B  Exit', 49, 666, colors.muted, 23);
   ctx.restore();
 }
 
@@ -181,7 +181,7 @@ function frame() {
       refreshEntry(Switch, game);
       if (game.error) throw new Error(game.error);
       game.mode = changeProfile(Switch, game.path, game.profile, mode.id, game.id === 'soh');
-      status = modeLabel(game, mode) + ' aplicado. Vuelve a abrir el juego.';
+      status = modeLabel(game, mode) + ' applied. Reopen the game.';
       failed = false;
     } catch (error) {
       status = error.message;
@@ -196,27 +196,27 @@ function frame() {
     draw();
     if (firstMenu) {
       firstMenu = false;
-      trace('Menú dibujado');
+      trace('Menu rendered');
     }
   }
 }
 
 function start() {
   try {
-    trace('Iniciando. Tipo de applet: ' + (Switch.appletType?.() ?? 'desconocido'));
+    trace('Starting. Applet type: ' + (Switch.appletType?.() ?? 'unknown'));
     ctx = screen.getContext('2d');
-    if (!ctx) throw new Error('Pantalla 2D no disponible');
-    trace('Canvas disponible: ' + screen.width + 'x' + screen.height);
+    if (!ctx) throw new Error('2D screen unavailable');
+    trace('Canvas available: ' + screen.width + 'x' + screen.height);
     box(0, 0, screen.width, screen.height, colors.bg);
     label('HyperMap 64', 48, 84);
-    label('Cargando catálogo…', 48, 126, colors.muted);
+    label('Loading catalog…', 48, 126, colors.muted);
     requestAnimationFrame(() => {
       try {
         profiles = readEmbedded('profiles.json');
         ({ version } = readEmbedded('build-info.json'));
-        trace('Perfiles cargados');
+        trace('Profiles loaded');
         catalog = loadCatalog(Switch, profiles);
-        trace('Catálogo cargado: ' + catalog.games.length + ' entradas');
+        trace('Catalog loaded: ' + catalog.games.length + ' entries');
         requestAnimationFrame(frame);
       } catch (error) {
         showStartupError(error);
@@ -232,8 +232,8 @@ function showStartupError(error) {
   if (!ctx) return;
   box(0, 0, screen.width, screen.height, colors.bg);
   label('HyperMap 64', 48, 84);
-  label('Error al iniciar. Revisa /switch/nxjs-debug.log.', 48, 126, colors.red);
-  label('Pulsa + para salir', 48, 165, colors.muted);
+  label('Startup error. Check /switch/nxjs-debug.log.', 48, 126, colors.red);
+  label('Press + to exit', 48, 165, colors.muted);
 }
 
 start();

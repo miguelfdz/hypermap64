@@ -2,8 +2,8 @@
   "version": 1,
   "ports": [
     {
-      "nombre": "Mi variante de Ship of Harkinian",
-      "carpeta": "mi-soh",
+      "nombre": "My Ship of Harkinian variant",
+      "carpeta": "my-soh",
       "configuracion": "config.json",
       "compatibilidad": "soh"
     }

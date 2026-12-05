@@ -1,61 +1,66 @@
 # HyperMap 64
 
-Cambia entre un mando de Nintendo 64 con adaptador **Hyperkin** y un **Switch Pro** directamente desde tu Nintendo Switch. Elige el port, aplica el perfil y vuelve a abrir el juego.
+Switch between an N64 controller connected through a **Hyperkin adapter** and a **Nintendo Switch Pro Controller** directly on your Switch. HyperMap 64 applies a controller profile to the selected game port.
 
-[Descargar HyperMap 64 v2.0.8](https://github.com/miguelfdz/hypermap64/releases/tag/v2.0.8)
+[Download v2.0.8 for Switch](https://github.com/miguelfdz/hypermap64/releases/tag/v2.0.8) · [Build the English NRO](#build-from-source)
 
-| Perfil Hyperkin N64 | Perfil Switch Pro |
+The English interface shown here is available on `main`. The v2.0.8 download uses Spanish.
+
+| Hyperkin N64 | Switch Pro |
 | --- | --- |
-| ![Selector de Ghostship con el perfil Hyperkin N64 seleccionado](docs/images/ghostship-hyperkin.png) | ![Selector de Ghostship con el perfil Switch Pro seleccionado](docs/images/ghostship-switch-pro.png) |
+| ![Ghostship selected with the Hyperkin N64 profile highlighted](docs/images/ghostship-hyperkin.png) | ![Ghostship selected with the Switch Pro profile highlighted](docs/images/ghostship-switch-pro.png) |
 
-*Vistas de la interfaz de HyperMap 64 v2.0.8.*
+## Supported ports
 
-## Ports compatibles
+### Tested on Nintendo Switch
 
-### Probados en Nintendo Switch
-
-| Juego | Port | Mandos probados | Configuración |
+| Game | Port | Controllers tested | Configuration file |
 | --- | --- | --- | --- |
-| The Legend of Zelda: Ocarina of Time | Ship of Harkinian | Hyperkin N64 y Switch Pro | `shipofharkinian.json` |
-| The Legend of Zelda: Majora’s Mask | 2 Ship 2 Harkinian | Hyperkin N64 y Switch Pro | `2ship2harkinian.json` |
-| Super Mario 64 | Ghostship | Hyperkin N64 y Switch Pro | `ghostship.cfg.json` |
+| The Legend of Zelda: Ocarina of Time | Ship of Harkinian | Hyperkin N64 and Switch Pro | `shipofharkinian.json` |
+| The Legend of Zelda: Majora’s Mask | 2 Ship 2 Harkinian | Hyperkin N64 and Switch Pro | `2ship2harkinian.json` |
+| Super Mario 64 | Ghostship | Hyperkin N64 and Switch Pro | `ghostship.cfg.json` |
 
-La compatibilidad corresponde a las compilaciones probadas. En Ghostship se usa el formato de configuración `CVars.gControllers`. Los Zelda ofrecen un perfil compartido **Switch Pro / Joy-Con**. El juego elige el sensor activo cuando hay varios mandos conectados.
+Compatibility depends on the port build. Ghostship uses the `CVars.gControllers` configuration format. The two Zelda ports also offer a shared **Switch Pro / Joy-Con** profile. The game determines which motion sensor to use when multiple controllers are connected.
 
 ### Coming soon
 
-| Juego | Port | Estado |
+| Game | Port | Status |
 | --- | --- | --- |
-| Mario Kart 64 | SpaghettiKart | Detecta `spaghettify.cfg.json`. Perfil pendiente de validar. |
-| Star Fox 64 | Starship | Detecta `starship.cfg.json`. Perfil pendiente de validar. |
+| Mario Kart 64 | SpaghettiKart | Detected via `spaghettify.cfg.json`. Profile validation pending. |
+| Star Fox 64 | Starship | Detected via `starship.cfg.json`. Profile validation pending. |
 
-## Instalación y uso
+## Install and switch profiles
 
-1. Descarga `hypermap64.nro` desde la release y cópialo a `/switch/` en la microSD.
-2. Abre el port al menos una vez para que genere su JSON. Cierra el juego por completo antes de cambiar de perfil.
-3. Abre **HyperMap 64** desde Homebrew Menu. Usa **↑/↓** para elegir el port, **←/→** para elegir el mando y **A** para aplicar. Pulsa **X** para actualizar el catálogo o **B** para salir.
-4. Vuelve a abrir el port con el mando elegido como jugador 1.
+1. Copy `hypermap64.nro` to `/switch/` on your microSD card.
+2. Launch the game port once to generate its controller configuration, then close it completely.
+3. Open **HyperMap 64** in the Homebrew Menu. Press **↑/↓** to choose a port, **←/→** to choose a profile, and **A** to apply it. Use **X** to refresh the catalog and **B** to exit.
+4. Reopen the game with your selected controller as Player 1.
 
-HyperMap 64 busca los JSON conocidos en `/switch/` y sus subcarpetas inmediatas. Si detecta varias instalaciones del mismo port, muestra la carpeta de cada copia. Los ports de **Coming soon** aparecen en el catálogo cuando se encuentra su JSON y el selector solo lo lee.
+HyperMap 64 finds known configuration files in `/switch/` and its immediate subfolders. If a port is installed in more than one folder, the catalog shows each installation separately. Ports with pending profiles appear when their configuration is found and are read-only.
 
-Si HyperMap 64 se cierra al abrirlo desde **Álbum**, prueba a abrir Homebrew Menu manteniendo **R** al iniciar un título. El registro de diagnóstico se guarda en `/switch/nxjs-debug.log`.
+If the app closes when launched from **Album**, try holding **R** while launching a title to open the Homebrew Menu. Diagnostic output is available in `/switch/nxjs-debug.log`.
 
-## Mapeo y copias de seguridad
+## Controller mappings and backups
 
-- **Hyperkin N64.** El adaptador envía los botones C como direcciones del stick derecho. El perfil traduce esas direcciones a los cuatro botones C de N64.
-- **Switch Pro en Ghostship.** A, B, L, R y la cruceta se corresponden con los del N64. X activa C abajo, Y activa C izquierda, ZL activa Z y + activa Start. El stick derecho también acciona los cuatro botones C.
-- **Giroscopio en los Zelda.** El perfil Hyperkin lo desactiva. Al volver a Switch Pro / Joy-Con, el selector restaura la calibración guardada cuando existe.
-- **Archivos de respaldo.** El selector guarda la configuración anterior como `.selector-anterior`. También conserva la calibración de los Zelda en `.selector-gyro-pro` y las asignaciones analógicas del stick derecho de Ghostship en `.selector-stick-pro`.
+- **Hyperkin N64.** The adapter sends the four C buttons as right-stick directions. HyperMap 64 maps those directions back to the original N64 C buttons.
+- **Switch Pro in Ghostship.** X activates C Down, Y activates C Left, ZL activates Z, and + activates Start. The right stick also acts as the four C buttons.
+- **Motion controls in Zelda.** Hyperkin disables gyro input. Switching back to Switch Pro / Joy-Con restores the saved calibration when available.
 
-## Registrar una variante compatible
+| File suffix | What it saves |
+| --- | --- |
+| `.selector-anterior` | Previous game configuration |
+| `.selector-gyro-pro` | Saved Zelda gyro calibration |
+| `.selector-stick-pro` | Ghostship's analog right-stick bindings for the Pro profile |
 
-Usa [`catalogo.ejemplo.json`](catalogo.ejemplo.json) como plantilla y guárdala en `/switch/hypermap64/catalogo.json`. Indica la carpeta inmediata dentro de `/switch/`, el nombre del JSON y la familia compatible. Pulsa **X** para actualizar el catálogo.
+## Register a compatible variant
 
-Las variantes deben compartir con su familia el formato de configuración, los índices SDL y las opciones de cámara. HyperMap 64 verifica la estructura y `ConfigVersion` de las variantes registradas. Los ports con un formato propio requieren un perfil específico.
+Start with [the example catalog](catalogo.ejemplo.json) and save it as `/switch/hypermap64/catalogo.json`. Each entry uses `nombre` for the display name, `carpeta` for the immediate subfolder, `configuracion` for the JSON filename, and `compatibilidad` for the port family. Press **X** in the app to refresh the catalog.
 
-## Compilar y probar
+Variants must share their family's configuration format, SDL indices, and camera options. HyperMap 64 checks the registered variant's structure and `ConfigVersion`.
 
-Requiere Node.js 22 y npm.
+## Build from source
+
+Requires Node.js 22 and npm.
 
 ```sh
 npm ci
@@ -63,6 +68,6 @@ npm test
 npm run build
 ```
 
-La compilación genera `hypermap64.nro` con el runtime incluido. El proyecto usa [nx.js](https://github.com/TooTallNate/nx.js) y [jsonc-parser](https://github.com/microsoft/node-jsonc-parser).
+The build produces `hypermap64.nro` with its runtime included. HyperMap 64 uses [nx.js](https://github.com/TooTallNate/nx.js) and [jsonc-parser](https://github.com/microsoft/node-jsonc-parser).
 
-Desarrollado por **miguelfdz**.
+Developed by **miguelfdz**.

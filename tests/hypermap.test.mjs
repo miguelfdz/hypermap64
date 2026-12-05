@@ -44,7 +44,7 @@ function fakeSwitch(folders, input) {
   };
 }
 
-test('registra copias detectadas y variantes declaradas, con validación de versión y ruta', () => {
+test('detects installations and validates custom catalog paths and versions', () => {
   const folders = [ROOT, ROOT + '/soh', ROOT + '/otra-copia', ROOT + '/mi-port', ROOT + '/incompatible'];
   const source = fixture(profiles.soh);
   const device = fakeSwitch(folders, {
@@ -53,21 +53,21 @@ test('registra copias detectadas y variantes declaradas, con validación de vers
     [ROOT + '/mi-port/config.json']: source,
     [ROOT + '/incompatible/config.json']: source.replace('"ConfigVersion": 7', '"ConfigVersion": 88'),
     [CATALOG]: JSON.stringify({ version: 1, ports: [
-      { nombre: 'Mi port', carpeta: 'mi-port', configuracion: 'config.json', compatibilidad: 'soh' },
+      { nombre: 'My port', carpeta: 'mi-port', configuracion: 'config.json', compatibilidad: 'soh' },
       { nombre: 'Incompatible', carpeta: 'incompatible', configuracion: 'config.json', compatibilidad: 'soh' },
-      { nombre: 'Inválido', carpeta: '..', configuracion: 'config.json', compatibilidad: 'soh' },
+      { nombre: 'Invalid', carpeta: '..', configuracion: 'config.json', compatibilidad: 'soh' },
     ] }),
   });
   const { games, warning } = loadCatalog(device, profiles);
   assert.equal(games.filter(x => !x.error).length, 3);
   assert.equal(games.filter(x => x.name.includes('Ocarina') && !x.error).length, 2);
-  assert.match(games.find(x => x.name === 'Incompatible').error, /versión/);
-  assert.match(warning, /inválida/);
-  assert.equal(games.find(x => x.name === 'Mi port').mode, 'pro');
+  assert.match(games.find(x => x.name === 'Incompatible').error, /version/);
+  assert.match(warning, /invalid/);
+  assert.equal(games.find(x => x.name === 'My port').mode, 'pro');
 });
 
-test('una carpeta ilegible no bloquea el catálogo', () => {
-  const unreadable = ROOT + '/carpeta-ilegible';
+test('an unreadable directory does not block the catalog', () => {
+  const unreadable = ROOT + '/unreadable-directory';
   const alternate = ROOT + '/otra-copia';
   const path = alternate + '/shipofharkinian.json';
   const device = fakeSwitch([ROOT, unreadable, alternate], { [path]: fixture(profiles.soh) });
@@ -80,7 +80,7 @@ test('una carpeta ilegible no bloquea el catálogo', () => {
   assert.equal(catalog.games.find(game => game.path === path)?.mode, 'pro');
 });
 
-test('detecta ports de Harbour Masters sin asignarles un perfil de Zelda ni tocar sus archivos', () => {
+test('detects Harbour Masters ports without applying Zelda profiles or modifying their files', () => {
   const ghost = ROOT + '/Super Mario 64/ghostship.cfg.json';
   const kart = ROOT + '/spaghetti/spaghettify.cfg.json';
   const star = ROOT + '/starship.cfg.json';
@@ -93,7 +93,7 @@ test('detecta ports de Harbour Masters sin asignarles un perfil de Zelda ni toca
     [star]: '{}',
     [backup]: source,
     [CATALOG]: JSON.stringify({ version: 1, ports: [
-      { nombre: 'Ghostship como Zelda', carpeta: 'Super Mario 64',
+      { nombre: 'Ghostship as Zelda', carpeta: 'Super Mario 64',
         configuracion: 'ghostship.cfg.json', compatibilidad: 'soh' },
     ] }),
   };
@@ -106,14 +106,14 @@ test('detecta ports de Harbour Masters sin asignarles un perfil de Zelda ni toca
   assert.equal(mario.error, '');
   assert.ok(mario.profile.pro && mario.profile.hyperkin);
   assert.equal(detected.find(game => game.path === kart)?.error, '');
-  assert.match(detected.find(game => game.path === star)?.error ?? '', /formato/);
+  assert.match(detected.find(game => game.path === star)?.error ?? '', /format/);
   assert.ok(detected.every(game => game.profile === undefined && game.mode === undefined));
   assert.deepEqual(Object.fromEntries(device.files), input);
 });
 
 for (const id of ['2ship', 'soh']) {
   const profile = profiles[id];
-  test('alterna Hyperkin y Pro en ' + id, () => {
+  test('switches between Hyperkin and Pro in ' + id, () => {
     const path = ROOT + '/' + id + '/' + profile.file;
     const device = fakeSwitch([ROOT], { [path]: fixture(profile) });
     for (const mode of ['hyperkin', 'pro', 'hyperkin', 'pro']) {
@@ -129,7 +129,7 @@ for (const id of ['2ship', 'soh']) {
   });
 }
 
-test('Ghostship usa los botones del Pro y conserva los sticks, la vibración y las asignaciones extra', () => {
+test('Ghostship maps the Pro buttons and preserves stick, rumble, and extra bindings', () => {
   const path = ROOT + '/sm64/ghostship.cfg.json';
   const controls = JSON.parse(fixture(profiles.soh)).CVars.gSettings.Controllers;
   controls.Port1.Buttons['64ButtonMappingIds'] = 'P0-B64-SDLB7,';
@@ -176,7 +176,7 @@ test('Ghostship usa los botones del Pro y conserva los sticks, la vibración y l
     }
   }
 });
-test('el menú detecta y selecciona un port, aplica el perfil y sale con B', async () => {
+test('the English menu detects a port, applies profiles, and exits with B', async () => {
   const path = ROOT + '/soh/shipofharkinian.json';
   const ghost = ROOT + '/sm64/ghostship.cfg.json';
   const kart = ROOT + '/spaghettify.cfg.json';
@@ -196,7 +196,7 @@ test('el menú detecta y selecciona un port, aplica el perfil y sale con B', asy
   context.createLinearGradient = () => ({ addColorStop() {} });
   Object.defineProperty(context, 'font', {
     set(value) {
-      assert.match(value, /^\d+(?:\.\d+)?px sans-serif$/, 'nx.js recarga la fuente si se solicita otro peso');
+      assert.match(value, /^\d+(?:\.\d+)?px sans-serif$/, 'nx.js reloads the font when a different weight is requested');
     },
   });
   context.fillText = text => labels.push(text);
@@ -211,41 +211,41 @@ test('el menú detecta y selecciona un port, aplica el perfil y sale con B', asy
   }});
   await import('../romfs/main.js');
   const tick = (...pressed) => { keys = pressed; next(); };
-  assert.ok(labels.includes('Cargando catálogo…'));
+  assert.ok(labels.includes('Loading catalog…'));
   tick();
   tick();
   assert.ok(labels.includes('HyperMap 64'));
   assert.ok(labels.includes('Ocarina of Time'));
   assert.ok(labels.includes('START'));
   tick(1);
-  assert.ok(labels.some(text => text.includes('Hyperkin N64 aplicado')));
+  assert.ok(labels.some(text => text.includes('Hyperkin N64 applied')));
   tick();
   tick(15);
   assert.ok(labels.includes('⌂'));
   tick();
   tick(1);
-  assert.ok(labels.some(text => text.includes('Switch Pro / Joy-Con aplicado')));
+  assert.ok(labels.some(text => text.includes('Switch Pro / Joy-Con applied')));
   tick();
   tick(13);
-  assert.ok(labels.some(text => text.includes('X: C↓')));
+  assert.ok(labels.some(text => text.includes('X → C↓')));
   tick();
   tick(1);
-  assert.ok(labels.some(text => text.includes('Switch Pro aplicado')));
+  assert.ok(labels.some(text => text.includes('Switch Pro applied')));
   assert.ok(device.files.has(ghost + '.selector-anterior'));
   tick();
   tick(14);
-  assert.ok(labels.includes('Botones C del N64 · Sin giroscopio'));
+  assert.ok(labels.includes('N64 C buttons · No gyro'));
   tick();
   tick(1);
-  assert.ok(labels.some(text => text.includes('Hyperkin N64 aplicado')));
+  assert.ok(labels.some(text => text.includes('Hyperkin N64 applied')));
   tick();
   tick(15);
   tick();
   tick(1);
-  assert.ok(labels.some(text => text.includes('Switch Pro aplicado')));
+  assert.ok(labels.some(text => text.includes('Switch Pro applied')));
   tick();
   tick(13);
-  assert.ok(labels.includes('Perfil pendiente'));
+  assert.ok(labels.includes('Profile pending'));
   tick();
   tick(1);
   assert.equal(device.files.get(kart), legacy);
