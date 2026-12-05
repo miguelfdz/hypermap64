@@ -10,12 +10,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/miguelfdz/hypermap64/releases/tag/v2.0.8"><strong>Download v2.0.8 for Switch</strong></a>
+  <a href="https://github.com/miguelfdz/hypermap64/releases/tag/v2.0.9"><strong>Download v2.0.9 for Switch</strong></a>
   ·
   <a href="#build-from-source">Build the English NRO</a>
 </p>
-
-The English interface shown here is available on `main`. The v2.0.8 download uses Spanish.
 
 | Hyperkin N64 | Switch Pro |
 | --- | --- |
