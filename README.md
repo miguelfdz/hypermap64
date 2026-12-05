@@ -1,5 +1,7 @@
 # HyperMap 64
 
+<img src="docs/images/hypermap64-icon.png" alt="HyperMap 64 app icon" width="128">
+
 Switch between an N64 controller connected through a **Hyperkin adapter** and a **Nintendo Switch Pro Controller** directly on your Switch. HyperMap 64 applies a controller profile to the selected game port.
 
 [Download v2.0.8 for Switch](https://github.com/miguelfdz/hypermap64/releases/tag/v2.0.8) · [Build the English NRO](#build-from-source)
