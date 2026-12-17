@@ -10,7 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/miguelfdz/hypermap64/releases/tag/v2.1.0"><strong>Download v2.1.0 for Switch</strong></a>
+  <a href="https://github.com/miguelfdz/hypermap64/releases/download/v2.2.0/hypermap64.nro"><strong>Download v2.2.0 for Switch</strong></a>
+  ·
+  <a href="https://github.com/miguelfdz/hypermap64/releases/tag/v2.2.0">Release notes</a>
   ·
   <a href="#build-from-source">Build the English NRO</a>
 </p>
@@ -32,9 +34,9 @@ The links below point to Switch builds. Controller support depends on the config
 
 Ghostship and BattleShip-Remix use the `CVars.gControllers` configuration format. The two Zelda ports also offer a shared **Switch Pro / Joy-Con** profile. The game determines which motion sensor to use when multiple controllers are connected.
 
-### Local multiplayer in Smash Remix · v2.2.0 preview
+### Local multiplayer in Smash Remix · v2.2.0
 
-[Build this branch](#build-from-source) for the four-player editor. The published v2.1.0 download only changes Player 1. The editor includes the Hyperkin N64 and Switch Pro mappings verified on Switch. No calibration is required.
+Choose Hyperkin N64 or Switch Pro independently for up to four players. Both presets use the button mappings verified on Switch. No calibration is required.
 
 ![HyperMap 64 editor preview with Hyperkin N64 on Players 1 and 4 and Switch Pro on Players 2 and 3](docs/images/smash-remix-players.png)
 
