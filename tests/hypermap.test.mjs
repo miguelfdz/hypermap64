@@ -176,6 +176,45 @@ test('Ghostship maps the Pro buttons and preserves stick, rumble, and extra bind
     }
   }
 });
+test('Smash Remix switches Player 1 while keeping other players and widescreen intact', () => {
+  const dir = ROOT + '/BattleShip-Remix';
+  const path = dir + '/BattleShip.cfg.json';
+  const profile = profiles['BattleShip-Remix'];
+  const stick = { UpAxisDirectionMappingIds: 'P0-S1-D2-SDLA3-ADN,', DeadzonePercentage: 20 };
+  const controls = {
+    Port1: { Buttons: { '8ButtonMappingIds': 'P0-B8-KB328,' }, RightStick: stick },
+    Port2: { Buttons: { '8ButtonMappingIds': 'P1-B8-SDLB3,' } },
+    ButtonMappings: { 'P1-B8-SDLB3': { Bitmask: 8, SDLControllerButton: 3 } },
+    AxisDirectionMappings: { 'P0-S1-D2-SDLA3-ADN': { SDLControllerAxis: 3, AxisDirection: -1 } },
+  };
+  const source = JSON.stringify({ CVars: { gControllers: controls, gEnhancements: { Widescreen: 1 }, gLowResModePending: 0 } });
+  const device = fakeSwitch([ROOT, dir], { [path]: source, [ROOT + '/BattleShip.cfg.json']: source });
+  const { games } = loadCatalog(device, profiles);
+  assert.equal(games.find(game => game.path === path).error, '');
+  assert.match(games.find(game => game.path === ROOT + '/BattleShip.cfg.json').error, /identify/);
+  assert.deepEqual(profile.hyperkin.buttons, profiles.ghostship.hyperkin.buttons);
+  for (const mode of ['pro', 'hyperkin', 'hyperkin', 'pro']) {
+    assert.equal(changeProfile(device, path, profile, mode, false), mode);
+    const { gControllers: next, gEnhancements, gLowResModePending } = JSON.parse(device.files.get(path)).CVars;
+    assert.equal(gEnhancements.Widescreen, 1);
+    assert.equal(gLowResModePending, 0);
+    assert.deepEqual(next.Port2, controls.Port2);
+    assert.deepEqual(next.ButtonMappings['P1-B8-SDLB3'], controls.ButtonMappings['P1-B8-SDLB3']);
+    const { Buttons, RightStick } = next.Port1;
+    assert.match(Buttons['8ButtonMappingIds'], /P0-B8-KB328,/);
+    if (mode === 'pro') {
+      assert.match(Buttons['8ButtonMappingIds'], /P0-B8-SDLB3,/);
+      assert.match(Buttons['2ButtonMappingIds'], /P0-B2-SDLB2,/);
+      assert.equal(Buttons['16ButtonMappingIds'], 'P0-B16-SDLA5-ADP,');
+      assert.equal(Buttons['8192ButtonMappingIds'], 'P0-B8192-SDLA4-ADP,');
+      assert.deepEqual(RightStick, stick);
+    } else {
+      assert.equal(Buttons['8ButtonMappingIds'], 'P0-B8-SDLA3-ADN,P0-B8-KB328,');
+      assert.equal(RightStick.UpAxisDirectionMappingIds, '');
+    }
+  }
+});
+
 test('the English menu detects a port, applies profiles, and exits with B', async () => {
   const path = ROOT + '/soh/shipofharkinian.json';
   const ghost = ROOT + '/sm64/ghostship.cfg.json';
@@ -184,6 +223,7 @@ test('the English menu detects a port, applies profiles, and exits with B', asyn
   const device = fakeSwitch([ROOT, ROOT + '/soh', ROOT + '/sm64'], {
     [path]: fixture(profiles.soh),
     [ghost]: legacy,
+    [ROOT + '/sm64/BattleShip.cfg.json']: JSON.stringify({ CVars: { ...JSON.parse(legacy).CVars, gRemix: {} } }),
     [kart]: legacy,
     'romfs:/profiles.json': JSON.stringify(profiles),
     'romfs:/build-info.json': '{"version":"2.0.0"}',
@@ -243,6 +283,14 @@ test('the English menu detects a port, applies profiles, and exits with B', asyn
   tick();
   tick(1);
   assert.ok(labels.some(text => text.includes('Switch Pro applied')));
+  tick();
+  tick(13);
+  assert.ok(labels.some(text => text.includes('X → C↑')));
+  tick();
+  tick(14);
+  tick();
+  tick(1);
+  assert.ok(device.files.has(ROOT + '/sm64/BattleShip.cfg.json.selector-stick-pro'));
   tick();
   tick(13);
   assert.ok(labels.includes('Profile pending'));

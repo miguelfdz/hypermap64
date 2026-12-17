@@ -32,11 +32,12 @@ let lastRuntimeError;
 let firstMenu = true;
 
 function selectedMode(game) {
+  if (game?.profile?.defaultMode) return modes.find(mode => mode.id === (game.choice ?? game.profile.defaultMode));
   return game?.profile?.[modes[modeIndex].id] ? modes[modeIndex] : modes.find(mode => game?.profile?.[mode.id]);
 }
 
 function modeLabel(game, mode) {
-  return game.id === 'ghostship' && mode.id === 'pro' ? 'Switch Pro' : mode.label;
+  return game.profile?.toggleRightStick && mode.id === 'pro' ? 'Switch Pro' : mode.label;
 }
 
 function trace(message) {
@@ -119,9 +120,12 @@ function draw() {
   }
   if (selected) {
     drawController(ctx, selected.id, 804, 284, 403, 224);
-    if (game.id === 'ghostship') {
+    if (game.profile?.toggleRightStick) {
       const hyperkin = selected.id === 'hyperkin';
-      label(hyperkin ? 'N64 C buttons · No gyro' : 'X → C↓   Y → C←   Right stick → C buttons',
+      const proHint = game.id === 'BattleShip-Remix'
+        ? 'X → C↑   Y → C←   Right stick → C buttons'
+        : 'X → C↓   Y → C←   Right stick → C buttons';
+      label(hyperkin ? 'N64 C buttons · No gyro' : proHint,
         806, 528, hyperkin ? colors.yellow : colors.green, 19, 405);
     } else {
       const hyperkin = selected.id === 'hyperkin';
@@ -162,7 +166,11 @@ function frame() {
   }
   const selectedGame = catalog.games[row];
   if (selectedGame?.profile?.hyperkin && selectedGame.profile.pro && (edge('Left') || edge('Right'))) {
-    modeIndex = 1 - modeIndex;
+    if (selectedGame.profile.defaultMode) {
+      selectedGame.choice = selectedMode(selectedGame).id === 'pro' ? 'hyperkin' : 'pro';
+    } else {
+      modeIndex = 1 - modeIndex;
+    }
     status = '';
     redraw = true;
   }

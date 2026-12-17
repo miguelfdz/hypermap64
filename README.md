@@ -29,7 +29,13 @@
 | The Legend of Zelda: Majora’s Mask | 2 Ship 2 Harkinian | Hyperkin N64 and Switch Pro | `2ship2harkinian.json` |
 | Super Mario 64 | Ghostship | Hyperkin N64 and Switch Pro | `ghostship.cfg.json` |
 
-Compatibility depends on the port build. Ghostship uses the `CVars.gControllers` configuration format. The two Zelda ports also offer a shared **Switch Pro / Joy-Con** profile. The game determines which motion sensor to use when multiple controllers are connected.
+Compatibility depends on the port build. Ghostship and BattleShip-Remix use the `CVars.gControllers` configuration format. The two Zelda ports also offer a shared **Switch Pro / Joy-Con** profile. The game determines which motion sensor to use when multiple controllers are connected.
+
+### Smash Remix · v2.1.0 preview
+
+[BattleShip-Remix](https://github.com/lucasliet/BattleShip-remix) supports **Switch Pro** and **Hyperkin N64** in the [source build](#build-from-source). The v2.0.9 download predates this feature. Both profiles have been checked against a Switch configuration file. Testing with the physical adapter is pending.
+
+Open the port once and close it. HyperMap 64 looks for `/switch/BattleShip-Remix/BattleShip.cfg.json`. In renamed folders it checks for `CVars.gRemix` to distinguish Remix from the original BattleShip port.
 
 ### Coming soon
 
@@ -53,13 +59,14 @@ If the app closes when launched from **Album**, try holding **R** while launchin
 
 - **Hyperkin N64.** The adapter sends the four C buttons as right-stick directions. HyperMap 64 maps those directions back to the original N64 C buttons.
 - **Switch Pro in Ghostship.** X activates C Down, Y activates C Left, ZL activates Z, and + activates Start. The right stick also acts as the four C buttons.
+- **Switch Pro in Smash Remix.** The default selection maps X to C Up, Y to C Left, ZL to Z, ZR to R and + to Start. The right stick also acts as the four C buttons. Select Hyperkin N64 for the adapter. Only Player 1 changes.
 - **Motion controls in Zelda.** Hyperkin disables gyro input. Switching back to Switch Pro / Joy-Con restores the saved calibration when available.
 
 | File suffix | What it saves |
 | --- | --- |
 | `.selector-anterior` | Previous game configuration |
 | `.selector-gyro-pro` | Saved Zelda gyro calibration |
-| `.selector-stick-pro` | Ghostship's analog right-stick bindings for the Pro profile |
+| `.selector-stick-pro` | Ghostship and BattleShip-Remix analog right-stick bindings for the Pro profile |
 
 ## Register a compatible variant
 
