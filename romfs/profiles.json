@@ -635,7 +635,8 @@
     "controllerKey": "gControllers",
     "preserveOtherButtons": true,
     "toggleRightStick": true,
-    "defaultMode": "pro",
+    "maxPlayers": 4,
+    "proHint": "X → C↑   Y → C←   Right stick → C buttons",
     "pro": {
       "buttons": {
         "P0-B1024-SDLB12": {

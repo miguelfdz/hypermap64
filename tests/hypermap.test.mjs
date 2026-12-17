@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { changeProfile } from '../romfs/config.js';
+import { changePlayers, changeProfile, playerModes } from '../romfs/config.js';
 import { loadCatalog, ROOT, CATALOG } from '../romfs/catalog.js';
 
 const profiles = JSON.parse(readFileSync(new URL('../romfs/profiles.json', import.meta.url), 'utf8'));
@@ -215,6 +215,116 @@ test('Smash Remix switches Player 1 while keeping other players and widescreen i
   }
 });
 
+function multiplayerFixture() {
+  const controls = { ButtonMappings: {}, AxisDirectionMappings: {} };
+  for (let i = 0; i < 4; i++) {
+    const stickId = 'P' + i + '-S1-D2-SDLA3-ADN';
+    const extra = 'P' + i + '-B64-SDLB7';
+    controls['Port' + (i + 1)] = {
+      Buttons: { '8ButtonMappingIds': 'P' + i + '-B8-KB328,', '64ButtonMappingIds': extra + ',' },
+      RightStick: { UpAxisDirectionMappingIds: stickId + ',', DeadzonePercentage: 10 + i },
+      LeftStick: { SensitivityPercentage: 100 - i },
+      RumbleMappingIds: 'P' + i + ',',
+    };
+    controls.ButtonMappings[extra] = { Bitmask: 64, SDLControllerButton: 7 };
+    controls.AxisDirectionMappings[stickId] = { SDLControllerAxis: 3, AxisDirection: -1 };
+  }
+  return JSON.stringify({ CVars: { gRemix: {}, gControllers: controls, gLowResModePending: 0 } });
+}
+
+const smash = profiles['BattleShip-Remix'];
+const smashPath = ROOT + '/sm64/BattleShip.cfg.json';
+
+test('mixed profiles keep per-player controls and restore independent stick backups', () => {
+  const source = multiplayerFixture();
+  const device = fakeSwitch([ROOT], { [smashPath]: source });
+  const save = choices => changePlayers(device, smashPath, smash, choices);
+  const read = () => JSON.parse(device.files.get(smashPath)).CVars.gControllers;
+  const original = read();
+  const mixed = ['hyperkin', 'pro', 'pro', 'hyperkin'];
+  assert.deepEqual(save(mixed), mixed);
+  assert.equal(device.files.get(smashPath + '.selector-anterior'), source);
+  const controls = read();
+  for (let i = 0; i < 4; i++) {
+    const key = 'Port' + (i + 1);
+    const port = controls[key];
+    assert.deepEqual(port.LeftStick, original[key].LeftStick);
+    assert.equal(port.RumbleMappingIds, original[key].RumbleMappingIds);
+    assert.equal(port.Buttons['64ButtonMappingIds'], original[key].Buttons['64ButtonMappingIds']);
+    assert.ok(port.Buttons['8ButtonMappingIds'].includes('P' + i + '-B8-KB328,'));
+    assert.equal(port.RightStick.DeadzonePercentage, 10 + i);
+    for (const value of Object.values(port.Buttons)) {
+      for (const id of value.split(',').filter(Boolean)) {
+        assert.ok(id.startsWith('P' + i + '-'));
+        if (id.includes('-SDL')) assert.ok(controls.ButtonMappings[id]);
+      }
+    }
+    if (mixed[i] === 'hyperkin') {
+      assert.equal(port.RightStick.UpAxisDirectionMappingIds, '');
+      delete controls.AxisDirectionMappings['P' + i + '-S1-D2-SDLA3-ADN'];
+    }
+  }
+  device.files.set(smashPath, JSON.stringify({ CVars: { gControllers: controls } }));
+  save(mixed);
+  assert.deepEqual(save(['keep', 'keep', 'hyperkin', 'pro']), ['hyperkin', 'pro', 'hyperkin', 'pro']);
+  assert.deepEqual(read().Port1, controls.Port1);
+  assert.deepEqual(read().Port2, controls.Port2);
+  assert.deepEqual(read().Port4.RightStick, original.Port4.RightStick);
+  save(Array(4).fill('pro'));
+  assert.deepEqual(read().AxisDirectionMappings, original.AxisDirectionMappings);
+  for (let i = 1; i <= 4; i++) assert.deepEqual(read()['Port' + i].RightStick, original['Port' + i].RightStick);
+});
+
+test('unavailable ports stay untouched and invalid selections do not write', () => {
+  const config = JSON.parse(multiplayerFixture());
+  delete config.CVars.gControllers.Port3;
+  const source = JSON.stringify(config);
+  const device = fakeSwitch([ROOT], { [smashPath]: source });
+  assert.deepEqual(playerModes(config, smash), ['custom', 'custom', 'unavailable', 'custom']);
+  for (const choices of [[], ['pro', 'bad', 'keep', 'keep'], Array(4).fill('hyperkin')]) {
+    assert.throws(() => changePlayers(device, smashPath, smash, choices), /Player 3|Invalid player/);
+    assert.deepEqual([...device.files], [[smashPath, source]]);
+  }
+  changePlayers(device, smashPath, smash, Array(4).fill('keep'));
+  assert.deepEqual([...device.files], [[smashPath, source]]);
+  assert.deepEqual(changePlayers(device, smashPath, smash, ['keep', 'pro', 'keep', 'keep']),
+    ['custom', 'pro', 'unavailable', 'custom']);
+});
+
+test('a compatible two-player port only edits declared players and rejects a swapped backup', () => {
+  const profile = { ...smash, maxPlayers: 2 };
+  const source = multiplayerFixture();
+  const path = ROOT + '/another-port.cfg.json';
+  const device = fakeSwitch([ROOT], { [path]: source });
+  assert.deepEqual(changePlayers(device, path, profile, ['pro', 'hyperkin']), ['pro', 'hyperkin']);
+  const saved = device.files.get(path);
+  const controls = JSON.parse(saved).CVars.gControllers;
+  const initial = JSON.parse(source).CVars.gControllers;
+  assert.deepEqual(controls.Port3, initial.Port3);
+  assert.deepEqual(controls.Port4, initial.Port4);
+  device.files.set(path + '.selector-stick-pro-p2', JSON.stringify({
+    mappings: { UpAxisDirectionMappingIds: ['P0-S1-D2-SDLA3-ADN'] }, definitions: {},
+  }));
+  assert.throws(() => changePlayers(device, path, profile, ['hyperkin', 'pro']), /Invalid stick backup for Player 2/);
+  assert.equal(device.files.get(path), saved);
+  assert.ok(!device.files.has(path + '.selector-stick-pro'));
+});
+
+test('a failed game file replacement restores the game and stick backups', () => {
+  const source = multiplayerFixture();
+  const backup = smashPath + '.selector-stick-pro';
+  const device = fakeSwitch([ROOT], { [smashPath]: source, [backup]: 'old' });
+  const rename = device.renameSync.bind(device);
+  device.renameSync = (from, to) => {
+    if (from === smashPath + '.selector-temporal') throw new Error('write failed');
+    rename(from, to);
+  };
+  assert.throws(() => changePlayers(device, smashPath, smash, Array(4).fill('hyperkin')), /write failed/);
+  assert.equal(device.files.get(smashPath), source);
+  assert.equal(device.files.get(backup), 'old');
+  assert.ok(!device.files.has(backup + '-p2'));
+});
+
 test('the English menu detects a port, applies profiles, and exits with B', async () => {
   const path = ROOT + '/soh/shipofharkinian.json';
   const ghost = ROOT + '/sm64/ghostship.cfg.json';
@@ -223,7 +333,7 @@ test('the English menu detects a port, applies profiles, and exits with B', asyn
   const device = fakeSwitch([ROOT, ROOT + '/soh', ROOT + '/sm64'], {
     [path]: fixture(profiles.soh),
     [ghost]: legacy,
-    [ROOT + '/sm64/BattleShip.cfg.json']: JSON.stringify({ CVars: { ...JSON.parse(legacy).CVars, gRemix: {} } }),
+    [smashPath]: multiplayerFixture(),
     [kart]: legacy,
     'romfs:/profiles.json': JSON.stringify(profiles),
     'romfs:/build-info.json': '{"version":"2.0.0"}',
@@ -285,12 +395,25 @@ test('the English menu detects a port, applies profiles, and exits with B', asyn
   assert.ok(labels.some(text => text.includes('Switch Pro applied')));
   tick();
   tick(13);
+  const tap = key => { tick(); tick(key); };
+  assert.ok(labels.includes('Local multiplayer'));
+  tap(1);
+  assert.ok(labels.includes('Player 4'));
+  tap(14);
   assert.ok(labels.some(text => text.includes('X → C↑')));
-  tick();
-  tick(14);
-  tick();
-  tick(1);
-  assert.ok(device.files.has(ROOT + '/sm64/BattleShip.cfg.json.selector-stick-pro'));
+  tap(0);
+  assert.equal(device.files.get(smashPath), multiplayerFixture());
+  assert.ok(!device.exited);
+  tap(1);
+  tap(15);
+  tap(3);
+  tap(13);
+  tap(15);
+  assert.equal(device.files.get(smashPath), multiplayerFixture());
+  tap(1);
+  assert.deepEqual(playerModes(JSON.parse(device.files.get(smashPath)), smash),
+    ['hyperkin', 'pro', 'hyperkin', 'hyperkin']);
+  assert.ok(labels.includes('Player profiles saved. Reopen the game.'));
   tick();
   tick(13);
   assert.ok(labels.includes('Profile pending'));
