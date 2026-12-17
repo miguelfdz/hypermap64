@@ -270,14 +270,25 @@ test('Smash Remix maps Hyperkin L/Z and Pro R/ZR independently on every player',
   }
 });
 
-test('Hyperkin default matches the measured ZR / R / L calibration on all four ports', () => {
+test('Hyperkin always uses the verified preset and leaves old calibration files untouched', () => {
   const source = multiplayerFixture();
-  const apply = captures => {
-    const device = fakeSwitch([ROOT], { [smashPath]: source });
-    changePlayers(device, smashPath, smash, Array(4).fill('hyperkin'), captures);
-    return JSON.parse(device.files.get(smashPath));
-  };
-  assert.deepEqual(apply(), apply(Array(4).fill(['ZR', 'R', 'L'])));
+  const sidecar = smashPath + '.selector-hyperkin';
+  for (const saved of [null, JSON.stringify(Array(4).fill(['L', 'R', 'ZR'])), 'invalid']) {
+    const device = fakeSwitch([ROOT, ROOT + '/sm64'], { [smashPath]: source });
+    if (saved !== null) device.files.set(sidecar, saved);
+    const modes = Array(4).fill('hyperkin');
+    assert.deepEqual(changePlayers(device, smashPath, smash, modes), modes);
+    const game = loadCatalog(device, profiles).games.find(entry => entry.path === smashPath);
+    assert.deepEqual(game.players, modes);
+    const controls = JSON.parse(device.files.get(smashPath)).CVars.gControllers;
+    for (let i = 0; i < 4; i++) {
+      const buttons = controls['Port' + (i + 1)].Buttons;
+      assert.equal(buttons['32ButtonMappingIds'], 'P' + i + '-B32-SDLA5-ADP,');
+      assert.equal(buttons['16ButtonMappingIds'], 'P' + i + '-B16-SDLB10,');
+      assert.equal(buttons['8192ButtonMappingIds'], 'P' + i + '-B8192-SDLB9,');
+    }
+    assert.equal(device.files.get(sidecar), saved ?? undefined);
+  }
 });
 
 test('upgrading an older Smash Hyperkin preset preserves its Pro stick backup', () => {
@@ -370,26 +381,6 @@ test('a compatible two-player port only edits declared players and rejects a swa
   assert.ok(!device.files.has(path + '.selector-stick-pro'));
 });
 
-test('calibration stays with the slot and survives switching to Pro and back', () => {
-  const source = multiplayerFixture();
-  const device = fakeSwitch([ROOT], { [smashPath]: source });
-  const save = (mode, inputs) => changePlayers(device, smashPath, smash,
-    ['keep', mode, 'keep', 'keep'], [null, inputs]);
-  assert.throws(() => save('hyperkin', ['ZR', 'ZR', 'L']), /Invalid Hyperkin/);
-  assert.equal(device.files.get(smashPath), source);
-  save('hyperkin', ['ZL', 'ZR', 'L']);
-  const read = () => JSON.parse(device.files.get(smashPath)).CVars.gControllers;
-  const calibrated = read();
-  assert.equal(calibrated.ButtonMappings['P1-B8192-SDLB9'].SDLControllerButton, 9);
-  assert.equal(calibrated.ButtonMappings['P1-B16-SDLA5-ADP'].SDLControllerAxis, 5);
-  assert.equal(calibrated.ButtonMappings['P1-B32-SDLA4-ADP'].SDLControllerAxis, 4);
-  save('pro');
-  assert.equal(read().Port2.Buttons['16ButtonMappingIds'], 'P1-B16-SDLB10,');
-  assert.deepEqual(read().Port2.RightStick, JSON.parse(source).CVars.gControllers.Port2.RightStick);
-  save('hyperkin');
-  assert.deepEqual(read(), calibrated);
-});
-
 test('a failed game file replacement restores the game and stick backups', () => {
   const source = multiplayerFixture();
   const backup = smashPath + '.selector-stick-pro';
@@ -437,7 +428,7 @@ test('the English menu detects a port, applies profiles, and exits with B', asyn
   globalThis.addEventListener = events.addEventListener.bind(events);
   let keys = [];
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {
-    getGamepads: () => [{ index: 0, buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: keys.includes(i) })) }],
+    getGamepads: () => [{ buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: keys.includes(i) })) }],
   }});
   await import('../romfs/main.js');
   const tick = (...pressed) => { keys = pressed; next(); };
@@ -479,44 +470,19 @@ test('the English menu detects a port, applies profiles, and exits with B', asyn
   assert.ok(labels.includes('Local multiplayer'));
   tap(1);
   assert.ok(labels.includes('Player 4'));
-  tick(4);
-  assert.ok(labels.includes('Switch input   Pad 1 · L'));
-  tick(6, 7);
-  assert.ok(labels.includes('Switch input   Pad 1 · ZL + ZR'));
-  assert.equal(device.files.get(smashPath), multiplayerFixture());
   tap(14);
   assert.ok(labels.some(text => text.includes('X → C↑')));
   tap(0);
   assert.equal(device.files.get(smashPath), multiplayerFixture());
   assert.ok(!device.exited);
   tap(1);
-  tap(2);
-  assert.ok(labels.includes('Hyperkin · Press N64 L'));
-  tap(6);
-  tap(6);
-  assert.ok(labels.some(text => text.includes('Duplicate Switch input ZL')));
-  tick(1);
-  assert.equal(device.files.get(smashPath), multiplayerFixture());
-  tap(7);
-  tap(4);
-  assert.ok(labels.some(text => text.includes('ZL / ZR / L')));
-  assert.ok(!device.files.has(smashPath + '.selector-hyperkin'));
-  tap(1);
-  const calibrated = JSON.parse(device.files.get(smashPath)).CVars.gControllers.Port1.Buttons;
-  assert.equal(calibrated['32ButtonMappingIds'], 'P0-B32-SDLA4-ADP,');
-  assert.equal(calibrated['16ButtonMappingIds'], 'P0-B16-SDLA5-ADP,');
-  assert.equal(calibrated['8192ButtonMappingIds'], 'P0-B8192-SDLB9,');
-  const saved = device.files.get(smashPath);
-  const game = loadCatalog(device, profiles).games.find(entry => entry.path === smashPath);
-  assert.equal(game.players[0], 'hyperkin');
-  tap(1);
   tap(15);
   tap(3);
   tap(13);
   tap(15);
-  assert.equal(device.files.get(smashPath), saved);
+  assert.equal(device.files.get(smashPath), multiplayerFixture());
   tap(1);
-  assert.deepEqual(loadCatalog(device, profiles).games.find(entry => entry.path === smashPath).players,
+  assert.deepEqual(playerModes(JSON.parse(device.files.get(smashPath)), smash),
     ['hyperkin', 'pro', 'hyperkin', 'hyperkin']);
   assert.ok(labels.includes('Player profiles saved. Reopen the game.'));
   tick();

@@ -34,7 +34,7 @@ Ghostship and BattleShip-Remix use the `CVars.gControllers` configuration format
 
 ### Local multiplayer in Smash Remix · v2.2.0 preview
 
-[Build this branch](#build-from-source) for the four-player editor. The published v2.1.0 download only changes Player 1. This preview has been tested with a Switch configuration file. The Hyperkin preset uses the measured Switch inputs for N64 L, R and Z. In-game verification is pending.
+[Build this branch](#build-from-source) for the four-player editor. The published v2.1.0 download only changes Player 1. The editor includes the Hyperkin N64 and Switch Pro mappings verified on Switch. No calibration is required.
 
 ![HyperMap 64 editor preview with Hyperkin N64 on Players 1 and 4 and Switch Pro on Players 2 and 3](docs/images/smash-remix-players.png)
 
@@ -44,14 +44,6 @@ Ghostship and BattleShip-Remix use the `CVars.gControllers` configuration format
 4. Press **A** to save all changes together or **B** to discard them. Connect the controllers in player order and reopen the game.
 
 Profiles follow player slots. HyperMap 64 does not identify a physical adapter automatically. If two controllers trade places, check the order in the game. HyperMap 64 looks for `/switch/BattleShip-Remix/BattleShip.cfg.json`. In renamed folders it checks for `CVars.gRemix` to distinguish Remix from the original BattleShip port.
-
-### Calibrate the Hyperkin shoulder buttons
-
-If R shields or Z taunts in Smash Remix, highlight the Hyperkin player's row and press **Y** on a Joy-Con or Pro Controller. Press and release **L**, **R**, then **Z** on the same physical N64 controller. Follow the prompts, leave other players on **Keep current**, and press **A** to save. **B** cancels calibration. The editor shows Switch inputs and cannot distinguish two buttons that send the same input. Duplicate inputs are rejected.
-
-![Example of the Hyperkin calibration prompts with two inputs recorded](docs/images/hyperkin-calibration.png)
-
-Calibration follows the player slot and applies only to Hyperkin. **Copy to all** copies the profile choice and leaves each player's calibration independent. Recalibrate after changing adapters if needed.
 
 ### Coming soon
 
@@ -76,13 +68,12 @@ If the app closes when launched from **Album**, try holding **R** while launchin
 - **Hyperkin N64.** The adapter sends the four C buttons as right-stick directions. HyperMap 64 maps those directions back to the original N64 C buttons.
 - **Switch Pro in Ghostship.** X activates C Down, Y activates C Left, ZL activates Z, and + activates Start. The right stick also acts as the four C buttons.
 - **Switch Pro in Smash Remix.** R maps to N64 R. Both ZR and ZL map to N64 Z. L maps to N64 L. X activates C Up, Y activates C Left, + activates Start and the right stick acts as the four C buttons.
-- **Hyperkin N64 in Smash Remix.** The default uses Switch **ZR → N64 L**, **R → N64 R** and **L → N64 Z**. Saved calibrations take priority. Use **Y** if your adapter reports different inputs. When upgrading from an earlier build, select the profile again for each affected player and press **A**. **Keep current** preserves the old assignments.
+- **Hyperkin N64 in Smash Remix.** The default uses Switch **ZR → N64 L**, **R → N64 R** and **L → N64 Z**. Earlier preview builds saved calibration files. This version leaves them untouched and uses the built-in preset. When upgrading from an earlier build, select the profile again for each affected player and press **A**. **Keep current** preserves the old assignments.
 - **Motion controls in Zelda.** Hyperkin disables gyro input. Switching back to Switch Pro / Joy-Con restores the saved calibration when available.
 
 | File suffix | What it saves |
 | --- | --- |
 | `.selector-anterior` | Previous game configuration |
-| `.selector-hyperkin` | Hyperkin shoulder calibration by player slot |
 | `.selector-gyro-pro` | Saved Zelda gyro calibration |
 | `.selector-stick-pro` | Player 1 analog right-stick bindings for Ghostship and BattleShip-Remix (compatible with v2.1.0) |
 | `.selector-stick-pro-p2` through `.selector-stick-pro-p4` | Individual Pro right-stick bindings for Players 2–4 |

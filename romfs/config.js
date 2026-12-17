@@ -25,12 +25,15 @@ function buttonBit(id, index) {
   return match && Number(match[1]) === index ? match[2] : null;
 }
 
-export function activeProfile(config, game, index = 0) {
+export function activeProfile(config, game, index = 0, ignoredBits = []) {
   const { port } = playerControls(config, game, index);
   return ['pro', 'hyperkin'].find(mode => {
     const profile = game[mode];
     if (!profile) return false;
     const expected = playerButtons(profile, index);
+    for (const [id, binding] of Object.entries(expected)) {
+      if (ignoredBits.includes(binding.Bitmask)) delete expected[id];
+    }
     const managed = new Set(Object.values(expected).map(b => b.Bitmask + 'ButtonMappingIds'));
     const ids = Object.entries(port.Buttons)
       .filter(([key]) => !game.preserveOtherButtons || managed.has(key))
@@ -178,13 +181,12 @@ export function replaceText(fs, path, previous, updated) {
 function toggleRightStick(fs, path, config, game, mode, index = 0) {
   const { controls, port } = playerControls(config, game, index);
   const isRightStickGamepadMapping = id => id.startsWith('P' + index + '-S1-') && /-D\d+-SDL/.test(id);
-  // The previous Smash preset swapped L/Z. Exclude Pro, which also binds ZL to Z.
-  const legacy = game.legacyHyperkinShoulders?.every(template => {
-    const id = template.replace(/^P0-/, 'P' + index + '-');
-    const ids = port.Buttons[buttonBit(id, index) + 'ButtonMappingIds']?.split(',')
-      .filter(value => buttonBit(value, index));
-    return ids?.length === 1 && ids[0] === id;
-  });
+  // Earlier builds let Hyperkin users customize L/R/Z. Recognize those
+  // layouts only for right-stick recovery, never as a source of new bindings.
+  const legacy = game.legacyShoulderBits?.every(bit => {
+    const ids = port.Buttons[bit + 'ButtonMappingIds']?.split(',').filter(id => buttonBit(id, index));
+    return ids?.length === 1;
+  }) && activeProfile(config, game, index, game.legacyShoulderBits) === 'hyperkin';
   const wasHyperkin = legacy || activeProfile(config, game, index) === 'hyperkin';
   const stick = port.RightStick ?? {};
   const snapshotPath = path + '.selector-stick-pro' + (index ? '-p' + (index + 1) : '');
@@ -256,44 +258,15 @@ export function changeProfile(fs, path, game, mode, usesMappingFile) {
   return activeProfile(config, game);
 }
 
-// Physical N64 L, R and Z in capture order. Translate Switch inputs to SDL.
-const n64Shoulders = [32, 16, 8192];
-const switchShoulders = { L: 'SDLB9', R: 'SDLB10', ZL: 'SDLA4-ADP', ZR: 'SDLA5-ADP' };
-
-function calibratedProfile(game, inputs) {
-  if (!inputs) return game;
-  if (!game.calibrateShoulders || !Array.isArray(inputs) || inputs.length !== 3 ||
-      new Set(inputs).size !== 3 || inputs.some(name => !Object.hasOwn(switchShoulders, name))) {
-    throw new Error('Invalid Hyperkin calibration.');
-  }
-  const buttons = Object.fromEntries(Object.entries(game.hyperkin.buttons)
-    .filter(([, binding]) => !n64Shoulders.includes(binding.Bitmask)));
-  inputs.forEach((name, i) => {
-    const Bitmask = n64Shoulders[i];
-    const id = 'P0-B' + Bitmask + '-' + switchShoulders[name];
-    buttons[id] = name.startsWith('Z')
-      ? { Bitmask, ButtonMappingClass: 'SDLAxisDirectionToButtonMapping', SDLControllerAxis: name === 'ZL' ? 4 : 5, AxisDirection: 1 }
-      : { Bitmask, ButtonMappingClass: 'SDLButtonToButtonMapping', SDLControllerButton: name === 'L' ? 9 : 10 };
-  });
-  return { ...game, hyperkin: { ...game.hyperkin, buttons } };
-}
-
-export function readCalibrations(fs, path, game) {
-  if (!game.calibrateShoulders) return [];
-  const saved = JSON.parse(readText(fs, path + '.selector-hyperkin') ?? '[]');
-  if (!Array.isArray(saved)) throw new Error('Invalid Hyperkin calibration file.');
-  return saved;
-}
-
-export function playerModes(config, game, calibrations = []) {
+export function playerModes(config, game) {
   return Array.from({ length: game.maxPlayers }, (_, index) => {
     if (!config.CVars?.[game.controllerKey]?.['Port' + (index + 1)]) return 'unavailable';
-    return activeProfile(config, calibratedProfile(game, calibrations[index]), index) ?? 'custom';
+    return activeProfile(config, game, index) ?? 'custom';
   });
 }
 
 // Multiplayer ports share a mapping table. Stage all edits before replacing the game file once.
-export function changePlayers(fs, path, game, choices, captures = []) {
+export function changePlayers(fs, path, game, choices) {
   if (!game.controllerKey || !game.toggleRightStick || ![2, 3, 4].includes(game.maxPlayers) ||
       choices.length !== game.maxPlayers ||
       choices.some(mode => !['keep', 'hyperkin', 'pro'].includes(mode))) {
@@ -304,24 +277,13 @@ export function changePlayers(fs, path, game, choices, captures = []) {
   const previous = JSON.parse(before);
   const config = JSON.parse(before);
   const snapshots = [];
-  const calibrations = readCalibrations(fs, path, game);
-  let calibrated = false;
   for (const [index, mode] of choices.entries()) {
     if (mode === 'keep') continue;
-    const current = calibratedProfile(game, calibrations[index]);
-    const snapshot = toggleRightStick(fs, path, config, current, mode, index);
+    const snapshot = toggleRightStick(fs, path, config, game, mode, index);
     if (snapshot) snapshots.push(snapshot);
-    if (mode === 'hyperkin' && captures[index]) {
-      calibrations[index] = captures[index];
-      calibrated = true;
-    }
-    applyProfile(config, calibratedProfile(game, calibrations[index]), mode, null, index);
+    applyProfile(config, game, mode, null, index);
   }
-  if (calibrated) {
-    const name = path + '.selector-hyperkin';
-    snapshots.push([name, readText(fs, name), JSON.stringify(calibrations) + '\n']);
-  }
-  const result = playerModes(config, game, calibrations);
+  const result = playerModes(config, game);
   const updated = updateChangedValues(before, previous, config);
   const written = [];
   try {
