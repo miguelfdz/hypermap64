@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/miguelfdz/hypermap64/releases/tag/v2.0.9"><strong>Download v2.0.9 for Switch</strong></a>
+  <a href="https://github.com/miguelfdz/hypermap64/releases/tag/v2.1.0"><strong>Download v2.1.0 for Switch</strong></a>
   ·
   <a href="#build-from-source">Build the English NRO</a>
 </p>
@@ -21,21 +21,18 @@
 
 ## Supported ports
 
-### Tested on Nintendo Switch
+The links below point to Switch builds. Controller support depends on the configuration format of the installed build.
 
-| Game | Port | Controllers tested | Configuration file |
+| Game | Port | Profiles | Configuration file |
 | --- | --- | --- | --- |
-| The Legend of Zelda: Ocarina of Time | Ship of Harkinian | Hyperkin N64 and Switch Pro | `shipofharkinian.json` |
-| The Legend of Zelda: Majora’s Mask | 2 Ship 2 Harkinian | Hyperkin N64 and Switch Pro | `2ship2harkinian.json` |
-| Super Mario 64 | Ghostship | Hyperkin N64 and Switch Pro | `ghostship.cfg.json` |
+| The Legend of Zelda: Ocarina of Time | [Ship of Harkinian](https://github.com/timschneeb/Shipwright-Switch) | Hyperkin N64 and Switch Pro | `shipofharkinian.json` |
+| The Legend of Zelda: Majora’s Mask | [2 Ship 2 Harkinian](https://github.com/reflex909/2ship2harkinian-Switch) | Hyperkin N64 and Switch Pro | `2ship2harkinian.json` |
+| Super Mario 64 | [Ghostship](https://github.com/HarbourMasters/Ghostship) · [Switch build](https://github.com/Parm-1/ghostship-deko3d) | Hyperkin N64 and Switch Pro | `ghostship.cfg.json` |
+| Smash Remix | [BattleShip-Remix](https://github.com/lucasliet/BattleShip-remix) | Hyperkin N64 and Switch Pro | `BattleShip.cfg.json` |
 
-Compatibility depends on the port build. Ghostship and BattleShip-Remix use the `CVars.gControllers` configuration format. The two Zelda ports also offer a shared **Switch Pro / Joy-Con** profile. The game determines which motion sensor to use when multiple controllers are connected.
+Ghostship and BattleShip-Remix use the `CVars.gControllers` configuration format. The two Zelda ports also offer a shared **Switch Pro / Joy-Con** profile. The game determines which motion sensor to use when multiple controllers are connected.
 
-### Smash Remix · v2.1.0 preview
-
-[BattleShip-Remix](https://github.com/lucasliet/BattleShip-remix) supports **Switch Pro** and **Hyperkin N64** in the [source build](#build-from-source). The v2.0.9 download predates this feature. Both profiles have been checked against a Switch configuration file. Testing with the physical adapter is pending.
-
-Open the port once and close it. HyperMap 64 looks for `/switch/BattleShip-Remix/BattleShip.cfg.json`. In renamed folders it checks for `CVars.gRemix` to distinguish Remix from the original BattleShip port.
+**New in v2.1.0** — Smash Remix profiles were verified against a Switch configuration file. Physical adapter testing is pending. HyperMap 64 looks for `/switch/BattleShip-Remix/BattleShip.cfg.json`. In renamed folders it checks for `CVars.gRemix` to distinguish Remix from the original BattleShip port.
 
 ### Coming soon
 
