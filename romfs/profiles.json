@@ -749,6 +749,17 @@
           "ButtonMappingClass": "SDLButtonToButtonMapping",
           "SDLControllerButton": 6
         },
+        "P0-B8192-SDLB9": {
+          "Bitmask": 8192,
+          "ButtonMappingClass": "SDLButtonToButtonMapping",
+          "SDLControllerButton": 9
+        },
+        "P0-B32-SDLA5-ADP": {
+          "Bitmask": 32,
+          "ButtonMappingClass": "SDLAxisDirectionToButtonMapping",
+          "SDLControllerAxis": 5,
+          "AxisDirection": 1
+        },
         "P0-B16-SDLB10": {
           "Bitmask": 16,
           "ButtonMappingClass": "SDLButtonToButtonMapping",
@@ -797,24 +808,14 @@
           "ButtonMappingClass": "SDLAxisDirectionToButtonMapping",
           "SDLControllerAxis": 2,
           "AxisDirection": 1
-        },
-        "P0-B32-SDLB9": {
-          "Bitmask": 32,
-          "ButtonMappingClass": "SDLButtonToButtonMapping",
-          "SDLControllerButton": 9
-        },
-        "P0-B8192-SDLA5-ADP": {
-          "Bitmask": 8192,
-          "ButtonMappingClass": "SDLAxisDirectionToButtonMapping",
-          "SDLControllerAxis": 5,
-          "AxisDirection": 1
         }
       }
     },
     "calibrateShoulders": true,
     "legacyHyperkinShoulders": [
-      "P0-B8192-SDLB9",
-      "P0-B32-SDLA5-ADP"
+      "P0-B32-SDLB9",
+      "P0-B16-SDLB10",
+      "P0-B8192-SDLA5-ADP"
     ]
   }
 }

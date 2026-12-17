@@ -178,10 +178,12 @@ export function replaceText(fs, path, previous, updated) {
 function toggleRightStick(fs, path, config, game, mode, index = 0) {
   const { controls, port } = playerControls(config, game, index);
   const isRightStickGamepadMapping = id => id.startsWith('P' + index + '-S1-') && /-D\d+-SDL/.test(id);
-  // The original Smash preset used the opposite L/Z assignments. Its stick backup is still valid.
+  // The previous Smash preset swapped L/Z. Exclude Pro, which also binds ZL to Z.
   const legacy = game.legacyHyperkinShoulders?.every(template => {
     const id = template.replace(/^P0-/, 'P' + index + '-');
-    return port.Buttons[buttonBit(id, index) + 'ButtonMappingIds']?.split(',').includes(id);
+    const ids = port.Buttons[buttonBit(id, index) + 'ButtonMappingIds']?.split(',')
+      .filter(value => buttonBit(value, index));
+    return ids?.length === 1 && ids[0] === id;
   });
   const wasHyperkin = legacy || activeProfile(config, game, index) === 'hyperkin';
   const stick = port.RightStick ?? {};

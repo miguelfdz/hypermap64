@@ -34,7 +34,7 @@ Ghostship and BattleShip-Remix use the `CVars.gControllers` configuration format
 
 ### Local multiplayer in Smash Remix · v2.2.0 preview
 
-[Build this branch](#build-from-source) for the four-player editor. The published v2.1.0 download only changes Player 1. This preview has been tested with a Switch configuration file. The revised shoulder and trigger bindings still need an on-console check.
+[Build this branch](#build-from-source) for the four-player editor. The published v2.1.0 download only changes Player 1. This preview has been tested with a Switch configuration file. The Hyperkin preset uses the measured Switch inputs for N64 L, R and Z. In-game verification is pending.
 
 ![HyperMap 64 editor preview with Hyperkin N64 on Players 1 and 4 and Switch Pro on Players 2 and 3](docs/images/smash-remix-players.png)
 
@@ -76,7 +76,7 @@ If the app closes when launched from **Album**, try holding **R** while launchin
 - **Hyperkin N64.** The adapter sends the four C buttons as right-stick directions. HyperMap 64 maps those directions back to the original N64 C buttons.
 - **Switch Pro in Ghostship.** X activates C Down, Y activates C Left, ZL activates Z, and + activates Start. The right stick also acts as the four C buttons.
 - **Switch Pro in Smash Remix.** R maps to N64 R. Both ZR and ZL map to N64 Z. L maps to N64 L. X activates C Up, Y activates C Left, + activates Start and the right stick acts as the four C buttons.
-- **Hyperkin N64 in Smash Remix.** Use **Y** to match physical L, R and Z to their N64 counterparts. When upgrading from an earlier build, select the profile again for each affected player and press **A**. **Keep current** preserves the old assignments.
+- **Hyperkin N64 in Smash Remix.** The default uses Switch **ZR → N64 L**, **R → N64 R** and **L → N64 Z**. Saved calibrations take priority. Use **Y** if your adapter reports different inputs. When upgrading from an earlier build, select the profile again for each affected player and press **A**. **Keep current** preserves the old assignments.
 - **Motion controls in Zelda.** Hyperkin disables gyro input. Switching back to Switch Pro / Joy-Con restores the saved calibration when available.
 
 | File suffix | What it saves |

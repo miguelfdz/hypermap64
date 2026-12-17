@@ -243,28 +243,49 @@ test('Smash Remix maps Hyperkin L/Z and Pro R/ZR independently on every player',
       const buttons = controls['Port' + (i + 1)].Buttons;
       const prefix = 'P' + i + '-B';
       assert.equal(buttons['16ButtonMappingIds'], prefix + '16-SDLB10,');
-      assert.equal(buttons['32ButtonMappingIds'], prefix + '32-SDLB9,');
-      const z = buttons['8192ButtonMappingIds'].split(',').filter(Boolean);
-      assert.deepEqual(z, (mode === 'pro' ? [4, 5] : [5]).map(axis => prefix + '8192-SDLA' + axis + '-ADP'));
-      for (const id of z) {
-        const binding = controls.ButtonMappings[id];
-        assert.equal(binding.Bitmask, 8192);
-        assert.equal(binding.SDLControllerAxis, Number(id.at(-5)));
-        assert.equal(binding.AxisDirection, 1);
-      }
-      assert.equal(controls.ButtonMappings[prefix + '16-SDLB10'].SDLControllerButton, 10);
-      assert.equal(controls.ButtonMappings[prefix + '32-SDLB9'].SDLControllerButton, 9);
-      for (const old of ['16-SDLA5-ADP', '8192-SDLB9', '32-SDLA5-ADP']) {
-        assert.ok(!controls.ButtonMappings[prefix + old]);
+      const mappings = controls.ButtonMappings;
+      assert.equal(mappings[prefix + '16-SDLB10'].SDLControllerButton, 10);
+      if (mode === 'hyperkin') {
+        assert.equal(buttons['32ButtonMappingIds'], prefix + '32-SDLA5-ADP,');
+        assert.equal(buttons['8192ButtonMappingIds'], prefix + '8192-SDLB9,');
+        assert.equal(mappings[prefix + '32-SDLA5-ADP'].SDLControllerAxis, 5);
+        assert.equal(mappings[prefix + '32-SDLA5-ADP'].AxisDirection, 1);
+        assert.equal(mappings[prefix + '8192-SDLB9'].SDLControllerButton, 9);
+        assert.ok(!mappings[prefix + '32-SDLB9']);
+        assert.ok(!mappings[prefix + '8192-SDLA5-ADP']);
+      } else {
+        assert.equal(buttons['32ButtonMappingIds'], prefix + '32-SDLB9,');
+        assert.equal(mappings[prefix + '32-SDLB9'].SDLControllerButton, 9);
+        const z = [4, 5].map(axis => prefix + '8192-SDLA' + axis + '-ADP');
+        assert.equal(buttons['8192ButtonMappingIds'], z.join(',') + ',');
+        z.forEach((id, n) => {
+          assert.equal(mappings[id].Bitmask, 8192);
+          assert.equal(mappings[id].SDLControllerAxis, 4 + n);
+          assert.equal(mappings[id].AxisDirection, 1);
+        });
+        assert.ok(!mappings[prefix + '8192-SDLB9']);
+        assert.ok(!mappings[prefix + '32-SDLA5-ADP']);
       }
     });
   }
 });
 
+test('Hyperkin default matches the measured ZR / R / L calibration on all four ports', () => {
+  const source = multiplayerFixture();
+  const apply = captures => {
+    const device = fakeSwitch([ROOT], { [smashPath]: source });
+    changePlayers(device, smashPath, smash, Array(4).fill('hyperkin'), captures);
+    return JSON.parse(device.files.get(smashPath));
+  };
+  assert.deepEqual(apply(), apply(Array(4).fill(['ZR', 'R', 'L'])));
+});
+
 test('upgrading an older Smash Hyperkin preset preserves its Pro stick backup', () => {
   const source = multiplayerFixture();
   const device = fakeSwitch([ROOT], { [smashPath]: source });
-  const legacy = { ...smash, hyperkin: profiles.ghostship.hyperkin };
+  const buttons = { ...smash.pro.buttons };
+  for (const id of ['P0-B8192-SDLA4-ADP', 'P0-B8-SDLB3', 'P0-B2-SDLB2']) delete buttons[id];
+  const legacy = { ...smash, hyperkin: { buttons } };
   changePlayers(device, smashPath, legacy, ['hyperkin', 'hyperkin', 'keep', 'keep']);
   changePlayers(device, smashPath, smash, ['hyperkin', 'pro', 'keep', 'keep']);
   changePlayers(device, smashPath, smash, ['pro', 'keep', 'keep', 'keep']);
