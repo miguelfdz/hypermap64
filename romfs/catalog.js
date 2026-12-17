@@ -111,6 +111,10 @@ export function refreshEntry(fs, game) {
         config.ConfigVersion !== game.profile.configVersion)) {
       throw new Error('The configuration version does not match the selected port family.');
     }
+    if (game.id === 'BattleShip-Remix' && !game.path.toLowerCase().endsWith('/battleship-remix/battleship.cfg.json') &&
+        !config.CVars?.gRemix) {
+      throw new Error('Could not identify Smash Remix. Check the BattleShip-Remix folder.');
+    }
     game.mode = activeProfile(config, game.profile);
     game.error = '';
   } catch (error) {
