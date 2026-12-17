@@ -811,6 +811,7 @@
         }
       }
     },
+    "calibrateShoulders": true,
     "legacyHyperkinShoulders": [
       "P0-B8192-SDLB9",
       "P0-B32-SDLA5-ADP"

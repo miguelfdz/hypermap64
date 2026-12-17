@@ -254,15 +254,44 @@ export function changeProfile(fs, path, game, mode, usesMappingFile) {
   return activeProfile(config, game);
 }
 
-export function playerModes(config, game) {
+// Physical N64 L, R and Z in capture order. Translate Switch inputs to SDL.
+const n64Shoulders = [32, 16, 8192];
+const switchShoulders = { L: 'SDLB9', R: 'SDLB10', ZL: 'SDLA4-ADP', ZR: 'SDLA5-ADP' };
+
+function calibratedProfile(game, inputs) {
+  if (!inputs) return game;
+  if (!game.calibrateShoulders || !Array.isArray(inputs) || inputs.length !== 3 ||
+      new Set(inputs).size !== 3 || inputs.some(name => !Object.hasOwn(switchShoulders, name))) {
+    throw new Error('Invalid Hyperkin calibration.');
+  }
+  const buttons = Object.fromEntries(Object.entries(game.hyperkin.buttons)
+    .filter(([, binding]) => !n64Shoulders.includes(binding.Bitmask)));
+  inputs.forEach((name, i) => {
+    const Bitmask = n64Shoulders[i];
+    const id = 'P0-B' + Bitmask + '-' + switchShoulders[name];
+    buttons[id] = name.startsWith('Z')
+      ? { Bitmask, ButtonMappingClass: 'SDLAxisDirectionToButtonMapping', SDLControllerAxis: name === 'ZL' ? 4 : 5, AxisDirection: 1 }
+      : { Bitmask, ButtonMappingClass: 'SDLButtonToButtonMapping', SDLControllerButton: name === 'L' ? 9 : 10 };
+  });
+  return { ...game, hyperkin: { ...game.hyperkin, buttons } };
+}
+
+export function readCalibrations(fs, path, game) {
+  if (!game.calibrateShoulders) return [];
+  const saved = JSON.parse(readText(fs, path + '.selector-hyperkin') ?? '[]');
+  if (!Array.isArray(saved)) throw new Error('Invalid Hyperkin calibration file.');
+  return saved;
+}
+
+export function playerModes(config, game, calibrations = []) {
   return Array.from({ length: game.maxPlayers }, (_, index) => {
     if (!config.CVars?.[game.controllerKey]?.['Port' + (index + 1)]) return 'unavailable';
-    return activeProfile(config, game, index) ?? 'custom';
+    return activeProfile(config, calibratedProfile(game, calibrations[index]), index) ?? 'custom';
   });
 }
 
 // Multiplayer ports share a mapping table. Stage all edits before replacing the game file once.
-export function changePlayers(fs, path, game, choices) {
+export function changePlayers(fs, path, game, choices, captures = []) {
   if (!game.controllerKey || !game.toggleRightStick || ![2, 3, 4].includes(game.maxPlayers) ||
       choices.length !== game.maxPlayers ||
       choices.some(mode => !['keep', 'hyperkin', 'pro'].includes(mode))) {
@@ -273,13 +302,24 @@ export function changePlayers(fs, path, game, choices) {
   const previous = JSON.parse(before);
   const config = JSON.parse(before);
   const snapshots = [];
+  const calibrations = readCalibrations(fs, path, game);
+  let calibrated = false;
   for (const [index, mode] of choices.entries()) {
     if (mode === 'keep') continue;
-    const snapshot = toggleRightStick(fs, path, config, game, mode, index);
+    const current = calibratedProfile(game, calibrations[index]);
+    const snapshot = toggleRightStick(fs, path, config, current, mode, index);
     if (snapshot) snapshots.push(snapshot);
-    applyProfile(config, game, mode, null, index);
+    if (mode === 'hyperkin' && captures[index]) {
+      calibrations[index] = captures[index];
+      calibrated = true;
+    }
+    applyProfile(config, calibratedProfile(game, calibrations[index]), mode, null, index);
   }
-  const result = playerModes(config, game);
+  if (calibrated) {
+    const name = path + '.selector-hyperkin';
+    snapshots.push([name, readText(fs, name), JSON.stringify(calibrations) + '\n']);
+  }
+  const result = playerModes(config, game, calibrations);
   const updated = updateChangedValues(before, previous, config);
   const written = [];
   try {

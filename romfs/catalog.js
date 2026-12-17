@@ -1,4 +1,4 @@
-import { activeProfile, playerModes, readText } from './config.js';
+import { activeProfile, playerModes, readCalibrations, readText } from './config.js';
 
 export const ROOT = 'sdmc:/switch';
 export const CATALOG = ROOT + '/hypermap64/catalogo.json';
@@ -116,7 +116,7 @@ export function refreshEntry(fs, game) {
       throw new Error('Could not identify Smash Remix. Check the BattleShip-Remix folder.');
     }
     if (game.profile.maxPlayers > 1) {
-      game.players = playerModes(config, game.profile);
+      game.players = playerModes(config, game.profile, readCalibrations(fs, game.path, game.profile));
       if (game.players.every(mode => mode === 'unavailable')) throw new Error('No player ports configured.');
     } else {
       game.mode = activeProfile(config, game.profile);

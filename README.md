@@ -45,6 +45,14 @@ Ghostship and BattleShip-Remix use the `CVars.gControllers` configuration format
 
 Profiles follow player slots. HyperMap 64 does not identify a physical adapter automatically. If two controllers trade places, check the order in the game. HyperMap 64 looks for `/switch/BattleShip-Remix/BattleShip.cfg.json`. In renamed folders it checks for `CVars.gRemix` to distinguish Remix from the original BattleShip port.
 
+### Calibrate the Hyperkin shoulder buttons
+
+If R shields or Z taunts in Smash Remix, highlight the Hyperkin player's row and press **Y** on a Joy-Con or Pro Controller. Press and release **L**, **R**, then **Z** on the same physical N64 controller. Follow the prompts, leave other players on **Keep current**, and press **A** to save. **B** cancels calibration. The editor shows Switch inputs and cannot distinguish two buttons that send the same input. Duplicate inputs are rejected.
+
+![Example of the Hyperkin calibration prompts with two inputs recorded](docs/images/hyperkin-calibration.png)
+
+Calibration follows the player slot and applies only to Hyperkin. **Copy to all** copies the profile choice and leaves each player's calibration independent. Recalibrate after changing adapters if needed.
+
 ### Coming soon
 
 | Game | Port | Status |
@@ -68,12 +76,13 @@ If the app closes when launched from **Album**, try holding **R** while launchin
 - **Hyperkin N64.** The adapter sends the four C buttons as right-stick directions. HyperMap 64 maps those directions back to the original N64 C buttons.
 - **Switch Pro in Ghostship.** X activates C Down, Y activates C Left, ZL activates Z, and + activates Start. The right stick also acts as the four C buttons.
 - **Switch Pro in Smash Remix.** R maps to N64 R. Both ZR and ZL map to N64 Z. L maps to N64 L. X activates C Up, Y activates C Left, + activates Start and the right stick acts as the four C buttons.
-- **Hyperkin N64 in Smash Remix.** The physical L, Z and R buttons map to their N64 counterparts. When upgrading from an earlier build, select the profile again for each affected player and press **A**. **Keep current** preserves the old assignments.
+- **Hyperkin N64 in Smash Remix.** Use **Y** to match physical L, R and Z to their N64 counterparts. When upgrading from an earlier build, select the profile again for each affected player and press **A**. **Keep current** preserves the old assignments.
 - **Motion controls in Zelda.** Hyperkin disables gyro input. Switching back to Switch Pro / Joy-Con restores the saved calibration when available.
 
 | File suffix | What it saves |
 | --- | --- |
 | `.selector-anterior` | Previous game configuration |
+| `.selector-hyperkin` | Hyperkin shoulder calibration by player slot |
 | `.selector-gyro-pro` | Saved Zelda gyro calibration |
 | `.selector-stick-pro` | Player 1 analog right-stick bindings for Ghostship and BattleShip-Remix (compatible with v2.1.0) |
 | `.selector-stick-pro-p2` through `.selector-stick-pro-p4` | Individual Pro right-stick bindings for Players 2–4 |
