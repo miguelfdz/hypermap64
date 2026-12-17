@@ -178,6 +178,12 @@ export function replaceText(fs, path, previous, updated) {
 function toggleRightStick(fs, path, config, game, mode, index = 0) {
   const { controls, port } = playerControls(config, game, index);
   const isRightStickGamepadMapping = id => id.startsWith('P' + index + '-S1-') && /-D\d+-SDL/.test(id);
+  // The original Smash preset used the opposite L/Z assignments. Its stick backup is still valid.
+  const legacy = game.legacyHyperkinShoulders?.every(template => {
+    const id = template.replace(/^P0-/, 'P' + index + '-');
+    return port.Buttons[buttonBit(id, index) + 'ButtonMappingIds']?.split(',').includes(id);
+  });
+  const wasHyperkin = legacy || activeProfile(config, game, index) === 'hyperkin';
   const stick = port.RightStick ?? {};
   const snapshotPath = path + '.selector-stick-pro' + (index ? '-p' + (index + 1) : '');
   if (mode === 'hyperkin') {
@@ -196,10 +202,10 @@ function toggleRightStick(fs, path, config, game, mode, index = 0) {
       stick[key] = remaining.length ? remaining.join(',') + ',' : '';
     }
     const previous = readText(fs, snapshotPath);
-    if (Object.keys(mappings).length || activeProfile(config, game, index) !== 'hyperkin') {
+    if (Object.keys(mappings).length || !wasHyperkin) {
       return [snapshotPath, previous, JSON.stringify({ mappings, definitions }) + '\n'];
     }
-  } else if (activeProfile(config, game, index) === 'hyperkin') {
+  } else if (wasHyperkin) {
     const snapshot = readText(fs, snapshotPath);
     if (snapshot === null) return;
     const { mappings, definitions } = JSON.parse(snapshot);

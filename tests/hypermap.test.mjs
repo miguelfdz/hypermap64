@@ -192,7 +192,6 @@ test('Smash Remix switches Player 1 while keeping other players and widescreen i
   const { games } = loadCatalog(device, profiles);
   assert.equal(games.find(game => game.path === path).error, '');
   assert.match(games.find(game => game.path === ROOT + '/BattleShip.cfg.json').error, /identify/);
-  assert.deepEqual(profile.hyperkin.buttons, profiles.ghostship.hyperkin.buttons);
   for (const mode of ['pro', 'hyperkin', 'hyperkin', 'pro']) {
     assert.equal(changeProfile(device, path, profile, mode, false), mode);
     const { gControllers: next, gEnhancements, gLowResModePending } = JSON.parse(device.files.get(path)).CVars;
@@ -205,8 +204,8 @@ test('Smash Remix switches Player 1 while keeping other players and widescreen i
     if (mode === 'pro') {
       assert.match(Buttons['8ButtonMappingIds'], /P0-B8-SDLB3,/);
       assert.match(Buttons['2ButtonMappingIds'], /P0-B2-SDLB2,/);
-      assert.equal(Buttons['16ButtonMappingIds'], 'P0-B16-SDLA5-ADP,');
-      assert.equal(Buttons['8192ButtonMappingIds'], 'P0-B8192-SDLA4-ADP,');
+      assert.equal(Buttons['16ButtonMappingIds'], 'P0-B16-SDLB10,');
+      assert.equal(Buttons['8192ButtonMappingIds'], 'P0-B8192-SDLA4-ADP,P0-B8192-SDLA5-ADP,');
       assert.deepEqual(RightStick, stick);
     } else {
       assert.equal(Buttons['8ButtonMappingIds'], 'P0-B8-SDLA3-ADN,P0-B8-KB328,');
@@ -234,6 +233,46 @@ function multiplayerFixture() {
 
 const smash = profiles['BattleShip-Remix'];
 const smashPath = ROOT + '/sm64/BattleShip.cfg.json';
+
+test('Smash Remix maps Hyperkin L/Z and Pro R/ZR independently on every player', () => {
+  const device = fakeSwitch([ROOT], { [smashPath]: multiplayerFixture() });
+  for (const modes of [['hyperkin', 'pro', 'pro', 'hyperkin'], ['pro', 'hyperkin', 'hyperkin', 'pro']]) {
+    assert.deepEqual(changePlayers(device, smashPath, smash, modes), modes);
+    const controls = JSON.parse(device.files.get(smashPath)).CVars.gControllers;
+    modes.forEach((mode, i) => {
+      const buttons = controls['Port' + (i + 1)].Buttons;
+      const prefix = 'P' + i + '-B';
+      assert.equal(buttons['16ButtonMappingIds'], prefix + '16-SDLB10,');
+      assert.equal(buttons['32ButtonMappingIds'], prefix + '32-SDLB9,');
+      const z = buttons['8192ButtonMappingIds'].split(',').filter(Boolean);
+      assert.deepEqual(z, (mode === 'pro' ? [4, 5] : [5]).map(axis => prefix + '8192-SDLA' + axis + '-ADP'));
+      for (const id of z) {
+        const binding = controls.ButtonMappings[id];
+        assert.equal(binding.Bitmask, 8192);
+        assert.equal(binding.SDLControllerAxis, Number(id.at(-5)));
+        assert.equal(binding.AxisDirection, 1);
+      }
+      assert.equal(controls.ButtonMappings[prefix + '16-SDLB10'].SDLControllerButton, 10);
+      assert.equal(controls.ButtonMappings[prefix + '32-SDLB9'].SDLControllerButton, 9);
+      for (const old of ['16-SDLA5-ADP', '8192-SDLB9', '32-SDLA5-ADP']) {
+        assert.ok(!controls.ButtonMappings[prefix + old]);
+      }
+    });
+  }
+});
+
+test('upgrading an older Smash Hyperkin preset preserves its Pro stick backup', () => {
+  const source = multiplayerFixture();
+  const device = fakeSwitch([ROOT], { [smashPath]: source });
+  const legacy = { ...smash, hyperkin: profiles.ghostship.hyperkin };
+  changePlayers(device, smashPath, legacy, ['hyperkin', 'hyperkin', 'keep', 'keep']);
+  changePlayers(device, smashPath, smash, ['hyperkin', 'pro', 'keep', 'keep']);
+  changePlayers(device, smashPath, smash, ['pro', 'keep', 'keep', 'keep']);
+  const restored = JSON.parse(device.files.get(smashPath)).CVars.gControllers;
+  for (const key of ['Port1', 'Port2']) {
+    assert.deepEqual(restored[key].RightStick, JSON.parse(source).CVars.gControllers[key].RightStick);
+  }
+});
 
 test('mixed profiles keep per-player controls and restore independent stick backups', () => {
   const source = multiplayerFixture();

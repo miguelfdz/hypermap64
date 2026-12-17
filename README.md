@@ -34,7 +34,7 @@ Ghostship and BattleShip-Remix use the `CVars.gControllers` configuration format
 
 ### Local multiplayer in Smash Remix · v2.2.0 preview
 
-[Build this branch](#build-from-source) for the four-player editor. The published v2.1.0 download only changes Player 1. This preview has been tested with a Switch configuration file. Physical controller testing is pending.
+[Build this branch](#build-from-source) for the four-player editor. The published v2.1.0 download only changes Player 1. This preview has been tested with a Switch configuration file. The revised shoulder and trigger bindings still need an on-console check.
 
 ![HyperMap 64 editor preview with Hyperkin N64 on Players 1 and 4 and Switch Pro on Players 2 and 3](docs/images/smash-remix-players.png)
 
@@ -67,7 +67,8 @@ If the app closes when launched from **Album**, try holding **R** while launchin
 
 - **Hyperkin N64.** The adapter sends the four C buttons as right-stick directions. HyperMap 64 maps those directions back to the original N64 C buttons.
 - **Switch Pro in Ghostship.** X activates C Down, Y activates C Left, ZL activates Z, and + activates Start. The right stick also acts as the four C buttons.
-- **Switch Pro in Smash Remix.** The Pro profile maps X to C Up, Y to C Left, ZL to Z, ZR to R and + to Start. The right stick also acts as the four C buttons. Select Hyperkin N64 for the adapter.
+- **Switch Pro in Smash Remix.** R maps to N64 R. Both ZR and ZL map to N64 Z. L maps to N64 L. X activates C Up, Y activates C Left, + activates Start and the right stick acts as the four C buttons.
+- **Hyperkin N64 in Smash Remix.** The physical L, Z and R buttons map to their N64 counterparts. When upgrading from an earlier build, select the profile again for each affected player and press **A**. **Keep current** preserves the old assignments.
 - **Motion controls in Zelda.** Hyperkin disables gyro input. Switching back to Switch Pro / Joy-Con restores the saved calibration when available.
 
 | File suffix | What it saves |
