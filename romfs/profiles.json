@@ -635,7 +635,8 @@
     "controllerKey": "gControllers",
     "preserveOtherButtons": true,
     "toggleRightStick": true,
-    "defaultMode": "pro",
+    "maxPlayers": 4,
+    "proHint": "X → C↑   Y → C←   Right stick → C buttons",
     "pro": {
       "buttons": {
         "P0-B1024-SDLB12": {
@@ -647,12 +648,6 @@
           "Bitmask": 16384,
           "ButtonMappingClass": "SDLButtonToButtonMapping",
           "SDLControllerButton": 0
-        },
-        "P0-B16-SDLA5-ADP": {
-          "AxisDirection": 1,
-          "Bitmask": 16,
-          "ButtonMappingClass": "SDLAxisDirectionToButtonMapping",
-          "SDLControllerAxis": 5
         },
         "P0-B1-SDLA2-ADP": {
           "AxisDirection": 1,
@@ -723,6 +718,17 @@
           "Bitmask": 8,
           "ButtonMappingClass": "SDLAxisDirectionToButtonMapping",
           "SDLControllerAxis": 3
+        },
+        "P0-B16-SDLB10": {
+          "Bitmask": 16,
+          "ButtonMappingClass": "SDLButtonToButtonMapping",
+          "SDLControllerButton": 10
+        },
+        "P0-B8192-SDLA5-ADP": {
+          "Bitmask": 8192,
+          "ButtonMappingClass": "SDLAxisDirectionToButtonMapping",
+          "SDLControllerAxis": 5,
+          "AxisDirection": 1
         }
       }
     },
@@ -804,6 +810,11 @@
           "AxisDirection": 1
         }
       }
-    }
+    },
+    "legacyShoulderBits": [
+      32,
+      16,
+      8192
+    ]
   }
 }

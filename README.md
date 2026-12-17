@@ -32,7 +32,18 @@ The links below point to Switch builds. Controller support depends on the config
 
 Ghostship and BattleShip-Remix use the `CVars.gControllers` configuration format. The two Zelda ports also offer a shared **Switch Pro / Joy-Con** profile. The game determines which motion sensor to use when multiple controllers are connected.
 
-**New in v2.1.0** — Smash Remix profiles were verified against a Switch configuration file. Physical adapter testing is pending. HyperMap 64 looks for `/switch/BattleShip-Remix/BattleShip.cfg.json`. In renamed folders it checks for `CVars.gRemix` to distinguish Remix from the original BattleShip port.
+### Local multiplayer in Smash Remix · v2.2.0 preview
+
+[Build this branch](#build-from-source) for the four-player editor. The published v2.1.0 download only changes Player 1. The editor includes the Hyperkin N64 and Switch Pro mappings verified on Switch. No calibration is required.
+
+![HyperMap 64 editor preview with Hyperkin N64 on Players 1 and 4 and Switch Pro on Players 2 and 3](docs/images/smash-remix-players.png)
+
+1. Close BattleShip-Remix. Highlight **Smash Remix** in HyperMap 64 and press **A**.
+2. Use **↑/↓** to select a player and **←/→** to cycle through **Keep current**, **Hyperkin N64** and **Switch Pro**. Each row starts on **Keep current**. The smaller label shows the saved profile. **Custom** means the button bindings differ from both presets.
+3. Optionally press **X** to copy the highlighted choice to all available players. Adjust individual rows afterward. Missing ports stay unavailable.
+4. Press **A** to save all changes together or **B** to discard them. Connect the controllers in player order and reopen the game.
+
+Profiles follow player slots. HyperMap 64 does not identify a physical adapter automatically. If two controllers trade places, check the order in the game. HyperMap 64 looks for `/switch/BattleShip-Remix/BattleShip.cfg.json`. In renamed folders it checks for `CVars.gRemix` to distinguish Remix from the original BattleShip port.
 
 ### Coming soon
 
@@ -45,8 +56,8 @@ Ghostship and BattleShip-Remix use the `CVars.gControllers` configuration format
 
 1. Copy `hypermap64.nro` to `/switch/` on your microSD card.
 2. Launch the game port once to generate its controller configuration, then close it completely.
-3. Open **HyperMap 64** in the Homebrew Menu. Press **↑/↓** to choose a port, **←/→** to choose a profile, and **A** to apply it. Use **X** to refresh the catalog and **B** to exit.
-4. Reopen the game with your selected controller as Player 1.
+3. Open **HyperMap 64** in the Homebrew Menu. Press **↑/↓** to choose a port. For Smash Remix, press **A** to configure players. For single-player games, use **←/→** to choose a profile and **A** to apply it. Use **X** to refresh the catalog and **B** to exit.
+4. Reopen the game with the controllers in the desired order.
 
 HyperMap 64 finds known configuration files in `/switch/` and its immediate subfolders. If a port is installed in more than one folder, the catalog shows each installation separately. Ports with pending profiles appear when their configuration is found and are read-only.
 
@@ -56,20 +67,26 @@ If the app closes when launched from **Album**, try holding **R** while launchin
 
 - **Hyperkin N64.** The adapter sends the four C buttons as right-stick directions. HyperMap 64 maps those directions back to the original N64 C buttons.
 - **Switch Pro in Ghostship.** X activates C Down, Y activates C Left, ZL activates Z, and + activates Start. The right stick also acts as the four C buttons.
-- **Switch Pro in Smash Remix.** The default selection maps X to C Up, Y to C Left, ZL to Z, ZR to R and + to Start. The right stick also acts as the four C buttons. Select Hyperkin N64 for the adapter. Only Player 1 changes.
+- **Switch Pro in Smash Remix.** R maps to N64 R. Both ZR and ZL map to N64 Z. L maps to N64 L. X activates C Up, Y activates C Left, + activates Start and the right stick acts as the four C buttons.
+- **Hyperkin N64 in Smash Remix.** The default uses Switch **ZR → N64 L**, **R → N64 R** and **L → N64 Z**. Earlier preview builds saved calibration files. This version leaves them untouched and uses the built-in preset. When upgrading from an earlier build, select the profile again for each affected player and press **A**. **Keep current** preserves the old assignments.
 - **Motion controls in Zelda.** Hyperkin disables gyro input. Switching back to Switch Pro / Joy-Con restores the saved calibration when available.
 
 | File suffix | What it saves |
 | --- | --- |
 | `.selector-anterior` | Previous game configuration |
 | `.selector-gyro-pro` | Saved Zelda gyro calibration |
-| `.selector-stick-pro` | Ghostship and BattleShip-Remix analog right-stick bindings for the Pro profile |
+| `.selector-stick-pro` | Player 1 analog right-stick bindings for Ghostship and BattleShip-Remix (compatible with v2.1.0) |
+| `.selector-stick-pro-p2` through `.selector-stick-pro-p4` | Individual Pro right-stick bindings for Players 2–4 |
 
 ## Register a compatible variant
 
 Start with [the example catalog](catalogo.ejemplo.json) and save it as `/switch/hypermap64/catalogo.json`. Each entry uses `nombre` for the display name, `carpeta` for the immediate subfolder, `configuracion` for the JSON filename, and `compatibilidad` for the port family. Press **X** in the app to refresh the catalog.
 
 Variants must share their family's configuration format, SDL indices, and camera options. HyperMap 64 checks the registered variant's structure and `ConfigVersion`.
+
+## Adding multiplayer ports
+
+Single-player profiles use the existing menu by default. For compatible ports with a shared `ButtonMappings` table and separate `Port1` through `Port4` entries, use BattleShip-Remix in `romfs/profiles.json` as a template. Set `maxPlayers` to 2–4, specify `controllerKey`, enable `toggleRightStick` and provide both button profiles using P0 IDs. The editor generates each player's IDs and stores separate stick backups. Check the game's SDL mappings and controller routing before enabling it. Games with different mapping formats need a separate adapter.
 
 ## Build from source
 

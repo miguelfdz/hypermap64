@@ -1,4 +1,4 @@
-import { changeProfile } from './config.js';
+import { changePlayers, changeProfile } from './config.js';
 import { loadCatalog, refreshEntry } from './catalog.js';
 import { drawController } from './controllers.js';
 
@@ -23,6 +23,9 @@ let version;
 let catalog;
 let row = 0;
 let modeIndex = 0;
+let editor;
+const playerLabels = { keep: 'Keep current', pro: 'Switch Pro', hyperkin: 'Hyperkin N64', custom: 'Custom', unavailable: 'Unavailable' };
+const choices = ['keep', 'hyperkin', 'pro'];
 let previous = new Set();
 let released = false;
 let status = '';
@@ -32,7 +35,6 @@ let lastRuntimeError;
 let firstMenu = true;
 
 function selectedMode(game) {
-  if (game?.profile?.defaultMode) return modes.find(mode => mode.id === (game.choice ?? game.profile.defaultMode));
   return game?.profile?.[modes[modeIndex].id] ? modes[modeIndex] : modes.find(mode => game?.profile?.[mode.id]);
 }
 
@@ -75,6 +77,91 @@ function label(text, x, y, color = colors.light, size = 23, maxWidth = 1100) {
   ctx.fillText(text, x, y, maxWidth);
 }
 
+function drawPlayers(game) {
+  const { index, pending } = editor;
+  label(game.name, 72, 204, colors.light, 25, 648);
+  label('Player ' + (index + 1), 804, 205, colors.light, 25);
+  game.players.forEach((mode, i) => {
+    const y = 222 + i * 79;
+    const focused = i === index;
+    box(64, y, 676, 68, focused ? colors.frame : colors.row);
+    if (focused) box(64, y, 5, 68, colors.violet);
+    label('Player ' + (i + 1), 84, y + 28, colors.light, 24);
+    label('Current · ' + playerLabels[mode], 84, y + 52, colors.muted, 18);
+    const value = playerLabels[pending[i]];
+    label(focused && mode !== 'unavailable' ? '←   ' + value + '   →' : value,
+      447, y + 42, pending[i] === 'keep' ? colors.muted : colors.green, 23, 270);
+  });
+  const selected = pending[index] === 'keep' ? game.players[index] : pending[index];
+  label(playerLabels[selected], 804, 254, colors.green, 28);
+  if (selected === 'pro' || selected === 'hyperkin') {
+    drawController(ctx, selected, 804, 280, 403, 224);
+    label(selected === 'pro' ? (game.profile.proHint ?? 'Switch Pro') : 'N64 C buttons · No gyro',
+      804, 528, colors.muted, 19, 405);
+  } else {
+    label(selected === 'custom' ? 'Choose a profile or keep your bindings.' : 'Port missing from the configuration.',
+      804, 326, colors.muted, 21, 400);
+  }
+  label(status || 'Choose a controller for each player, then press A. Keep current leaves that player unchanged.',
+    49, 603, failed ? colors.red : colors.muted, 22, 1178);
+  box(48, 626, 1184, 1, colors.frame);
+  label('↑↓  Player      ←→  Controller      X  Copy to all      A  Save changes      B  Cancel', 49, 666, colors.muted, 23);
+}
+
+function editPlayers(game, edge) {
+  const { index, pending } = editor;
+  const count = pending.length;
+  if (edge('B')) {
+    editor = undefined;
+  } else if (edge('Up') || edge('Down')) {
+    editor.index = (index + (edge('Up') ? -1 : 1) + count) % count;
+  } else if (edge('A')) {
+    if (pending.every(mode => mode === 'keep')) {
+      status = 'No changes selected.';
+      return;
+    }
+    game.players = changePlayers(Switch, game.path, game.profile, pending);
+    editor = undefined;
+    status = 'Player profiles saved. Reopen the game.';
+    return;
+  } else if (game.players[index] !== 'unavailable') {
+    if (edge('Left') || edge('Right')) {
+      const next = choices.indexOf(pending[index]) + (edge('Left') ? -1 : 1);
+      pending[index] = choices[(next + choices.length) % choices.length];
+    } else if (edge('X')) {
+      editor.pending = game.players.map(mode => mode === 'unavailable' ? 'keep' : pending[index]);
+    }
+  }
+}
+
+function drawSingleProfile(game) {
+  const available = modes.filter(mode => game?.profile?.[mode.id]);
+  const selected = selectedMode(game);
+  label(available.length ? 'Select a profile' : 'Profile pending', 803, 205, colors.light, 25);
+  for (const [i, mode] of available.entries()) {
+    const x = 799 + 210 * i;
+    const width = available.length === 1 ? 412 : 202;
+    box(x, 226, width, 49, selected === mode ? colors.violet : colors.row);
+    label(modeLabel(game, mode),
+      x + 12, 257, selected === mode ? colors.bg : colors.light, 20, width - 22);
+  }
+  if (selected) {
+    drawController(ctx, selected.id, 804, 284, 403, 224);
+    if (game.profile?.toggleRightStick) {
+      const hyperkin = selected.id === 'hyperkin';
+      const proHint = 'X → C↓   Y → C←   Right stick → C buttons';
+      label(hyperkin ? 'N64 C buttons · No gyro' : proHint,
+        806, 528, hyperkin ? colors.yellow : colors.green, 19, 405);
+    } else {
+      const hyperkin = selected.id === 'hyperkin';
+      label(hyperkin ? 'Original C buttons · No gyro' : 'Right stick and motion controls',
+        806, 528, hyperkin ? colors.yellow : colors.green, 20, 405);
+    }
+  } else {
+    label('Configuration detected.', 803, 260, colors.muted, 20, 401);
+  }
+}
+
 function draw() {
   const width = screen.width;
   const height = screen.height;
@@ -91,6 +178,11 @@ function draw() {
 
   box(48, 168, 708, 392, colors.panel);
   box(780, 168, 452, 392, colors.panel);
+  if (editor) {
+    drawPlayers(catalog.games[row]);
+    ctx.restore();
+    return;
+  }
   label('Ports', 72, 204, colors.light, 25);
   label((row + 1) + ' / ' + catalog.games.length, 652, 204, colors.muted, 19, 78);
   const first = Math.min(Math.max(0, row - 3), Math.max(0, catalog.games.length - 4));
@@ -102,45 +194,32 @@ function draw() {
     label(game.name, 84, y + 27, colors.light, 26, 504);
     const selected = modes.find(mode => mode.id === game.mode);
     const detail = game.detection ? 'Detected · Profile pending'
+      : game.players ? game.players.map((mode, i) => 'P' + (i + 1) + ' ' + playerLabels[mode]).join('   ·   ')
       : selected ? modeLabel(game, selected) : 'Custom configuration';
     label(game.error ? 'Configuration unavailable' : detail,
       84, y + 51, game.error ? colors.red : colors.muted, 17, 615);
   }
 
   const game = catalog.games[row];
-  const available = modes.filter(mode => game?.profile?.[mode.id]);
-  const selected = selectedMode(game);
-  label(available.length ? 'Select a profile' : 'Profile pending', 803, 205, colors.light, 25);
-  for (const [i, mode] of available.entries()) {
-    const x = 799 + 210 * i;
-    const width = available.length === 1 ? 412 : 202;
-    box(x, 226, width, 49, selected === mode ? colors.violet : colors.row);
-    label(modeLabel(game, mode),
-      x + 12, 257, selected === mode ? colors.bg : colors.light, 20, width - 22);
-  }
-  if (selected) {
-    drawController(ctx, selected.id, 804, 284, 403, 224);
-    if (game.profile?.toggleRightStick) {
-      const hyperkin = selected.id === 'hyperkin';
-      const proHint = game.id === 'BattleShip-Remix'
-        ? 'X → C↑   Y → C←   Right stick → C buttons'
-        : 'X → C↓   Y → C←   Right stick → C buttons';
-      label(hyperkin ? 'N64 C buttons · No gyro' : proHint,
-        806, 528, hyperkin ? colors.yellow : colors.green, 19, 405);
-    } else {
-      const hyperkin = selected.id === 'hyperkin';
-      label(hyperkin ? 'Original C buttons · No gyro' : 'Right stick and motion controls',
-        806, 528, hyperkin ? colors.yellow : colors.green, 20, 405);
-    }
+  if (game?.players) {
+    label('Local multiplayer', 804, 205, colors.light, 25);
+    game.players.forEach((mode, i) => {
+      const y = 250 + i * 62;
+      label('P' + (i + 1), 804, y, colors.violet, 21);
+      label(playerLabels[mode], 888, y, colors.light, 22);
+    });
+    label('A  Configure players', 804, 528, colors.green, 21);
   } else {
-    label('Configuration detected.', 803, 260, colors.muted, 20, 401);
+    drawSingleProfile(game);
   }
 
+  const selected = selectedMode(game);
   const message = status || game?.error || catalog.warning || (game?.detection
     ? 'A profile for this port is still pending.' : 'Close the game before applying a profile.');
   label(message, 49, 603, failed || (!status && game?.error) ? colors.red : colors.muted, 22, 1178);
   box(48, 626, 1184, 1, colors.frame);
-  label(selected && !game.error ? 'D-pad  Select        A  Apply        X  Refresh        B  Exit'
+  label(game?.players ? '↑↓  Port        A  Configure players        X  Refresh        B  Exit'
+    : selected && !game.error ? 'D-pad  Select        A  Apply        X  Refresh        B  Exit'
     : 'D-pad  Select        X  Refresh        B  Exit', 49, 666, colors.muted, 23);
   ctx.restore();
 }
@@ -155,6 +234,34 @@ function frame() {
   }
   if (pressed.size === 0) released = true;
   const edge = name => released && pressed.has(name) && !previous.has(name);
+  if (editor) {
+    if ([...pressed].some(edge)) {
+      status = '';
+      failed = false;
+      try {
+        editPlayers(catalog.games[row], edge);
+      } catch (error) {
+        status = error.message;
+        failed = true;
+      }
+      redraw = true;
+    }
+  } else {
+    handleCatalog(edge);
+  }
+  previous = pressed;
+  requestAnimationFrame(frame);
+  if (redraw) {
+    redraw = false;
+    draw();
+    if (firstMenu) {
+      firstMenu = false;
+      trace('Menu rendered');
+    }
+  }
+}
+
+function handleCatalog(edge) {
   if (edge('B')) {
     Switch.exit();
     return;
@@ -165,12 +272,8 @@ function frame() {
     redraw = true;
   }
   const selectedGame = catalog.games[row];
-  if (selectedGame?.profile?.hyperkin && selectedGame.profile.pro && (edge('Left') || edge('Right'))) {
-    if (selectedGame.profile.defaultMode) {
-      selectedGame.choice = selectedMode(selectedGame).id === 'pro' ? 'hyperkin' : 'pro';
-    } else {
-      modeIndex = 1 - modeIndex;
-    }
+  if (!selectedGame?.players && selectedGame?.profile?.hyperkin && selectedGame.profile.pro && (edge('Left') || edge('Right'))) {
+    modeIndex = 1 - modeIndex;
     status = '';
     redraw = true;
   }
@@ -188,6 +291,13 @@ function frame() {
     try {
       refreshEntry(Switch, game);
       if (game.error) throw new Error(game.error);
+      if (game.players) {
+        editor = { index: 0, pending: game.players.map(() => 'keep') };
+        failed = false;
+        status = '';
+        redraw = true;
+        return;
+      }
       game.mode = changeProfile(Switch, game.path, game.profile, mode.id, game.id === 'soh');
       status = modeLabel(game, mode) + ' applied. Reopen the game.';
       failed = false;
@@ -196,16 +306,6 @@ function frame() {
       failed = true;
     }
     redraw = true;
-  }
-  previous = pressed;
-  requestAnimationFrame(frame);
-  if (redraw) {
-    redraw = false;
-    draw();
-    if (firstMenu) {
-      firstMenu = false;
-      trace('Menu rendered');
-    }
   }
 }
 
